@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="EL TIMÓN CONTABILIDAD 1.2. Gestión económica privada.">
+  <meta name="robots" content="noindex, nofollow">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; connect-src 'self' https://tkvbxiebgnblbcyedpqk.supabase.co; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta name="theme-color" content="#112C46">
+  <title>EL TIMÓN CONTABILIDAD</title>
+  <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css?v=1.2">
+</head>
+<body>
+  <a class="skip-link" href="#contenido">Saltar al contenido</a>
+
+  <section id="auth-screen" class="auth-screen" aria-labelledby="auth-title">
+    <div class="auth-card">
+      <div class="auth-brand"><img src="assets/logo.svg" width="72" height="72" alt=""><div><h1 id="auth-title">EL TIMÓN</h1><p>CONTABILIDAD 1.2</p></div></div>
+      <h2>Acceso privado</h2>
+      <form id="auth-form">
+        <label class="field" for="auth-email"><span>Correo electrónico</span><input id="auth-email" type="email" autocomplete="username" required></label>
+        <label class="field" for="auth-password"><span>Contraseña</span><input id="auth-password" type="password" autocomplete="current-password" required></label>
+        <button type="submit" class="btn btn-primary" id="auth-submit">Iniciar sesión</button>
+      </form>
+      <div id="auth-recovery" hidden>
+        <div class="toolbar"><button type="button" class="btn btn-primary" id="auth-retry">Reintentar</button><button type="button" class="btn btn-ghost" id="auth-logout">Cerrar sesión</button></div>
+      </div>
+      <p class="form-error" id="auth-error" role="status" aria-live="polite"></p>
+      <p class="muted">Utiliza tu usuario de contabilidad. No hay registro público.</p>
+    </div>
+  </section>
+  <div class="app-shell" id="private-app" hidden>
+    <aside class="sidebar" id="sidebar" aria-label="Menú principal">
+      <div class="brand">
+        <img src="assets/logo.svg" width="44" height="44" alt="">
+        <div class="brand-text">
+          <strong>EL TIMÓN</strong>
+          <span>CONTABILIDAD 1.2</span>
+        </div>
+      </div>
+
+      <nav class="side-nav" id="side-nav">
+        <button type="button" class="nav-btn is-active" data-nav="inicio" aria-current="page">
+          <span class="nav-icon" data-icon="home"></span>
+          <span class="nav-label">Inicio</span>
+        </button>
+        <button type="button" class="nav-btn" data-nav="movimientos">
+          <span class="nav-icon" data-icon="list"></span>
+          <span class="nav-label">Movimientos</span>
+        </button>
+        <button type="button" class="nav-btn" data-nav="ventas">
+          <span class="nav-icon" data-icon="trend"></span>
+          <span class="nav-label">Ventas</span>
+        </button>
+        <button type="button" class="nav-btn" data-nav="gastos">
+          <span class="nav-icon" data-icon="receipt"></span>
+          <span class="nav-label">Gastos</span>
+        </button>
+        <button type="button" class="nav-btn" data-nav="compras">
+          <span class="nav-icon" data-icon="receipt"></span>
+          <span class="nav-label">Compras</span>
+        </button>
+        <button type="button" class="nav-btn" data-nav="proveedores">
+          <span class="nav-icon" data-icon="truck"></span>
+          <span class="nav-label">Proveedores</span>
+        </button>
+        <button type="button" class="nav-btn" data-nav="tesoreria">
+          <span class="nav-icon" data-icon="wallet"></span>
+          <span class="nav-label">Tesorería</span>
+        </button>
+        <button type="button" class="nav-btn" data-nav="vencimientos">
+          <span class="nav-icon" data-icon="calendar"></span>
+          <span class="nav-label">Vencimientos</span>
+        </button>
+        <button type="button" class="nav-btn" data-nav="informes">
+          <span class="nav-icon" data-icon="chart"></span>
+          <span class="nav-label">Informes</span>
+        </button>
+        <button type="button" class="nav-btn" data-nav="configuracion">
+          <span class="nav-icon" data-icon="settings"></span>
+          <span class="nav-label">Configuración</span>
+        </button>
+      </nav>
+
+      <div class="side-foot">
+        <p class="side-note">Contabilidad privada · Supabase</p>
+        <button type="button" class="collapse-btn" id="btn-collapse" aria-expanded="true">
+          <span class="nav-icon" data-icon="panel"></span>
+          <span class="nav-label">Plegar menú</span>
+        </button>
+      </div>
+    </aside>
+
+    <div class="sidebar-backdrop" id="sidebar-backdrop" hidden></div>
+
+    <div class="workspace">
+      <header class="topbar">
+        <button type="button" class="icon-btn" id="btn-menu" aria-label="Abrir o plegar el menú">
+          <span class="nav-icon" data-icon="menu"></span>
+        </button>
+        <div class="topbar-heading">
+          <p class="eyebrow">Congelados El Timón</p>
+          <h1 id="page-title">EL TIMÓN CONTABILIDAD</h1>
+        </div>
+        <div class="period-controls" id="period-controls">
+          <label class="field-inline">
+            <span>Mes</span>
+            <select id="select-month" aria-label="Mes del periodo"></select>
+          </label>
+          <label class="field-inline">
+            <span>Año</span>
+            <select id="select-year" aria-label="Año del periodo"></select>
+          </label>
+        </div>
+      </header>
+
+      <div id="sync-box" class="sync-box" data-phase="login">
+        <div class="sync-details">
+          <div class="sync-state" role="status" aria-live="polite"><span class="sync-dot"></span><strong id="sync-text">Conectando…</strong></div>
+          <span id="sync-user" class="sync-user"></span>
+        </div>
+        <div class="toolbar sync-buttons">
+          <button type="button" class="btn btn-ghost" id="sync-now">Sincronizar</button>
+          <button type="button" class="btn btn-primary" id="sync-retry" hidden>Reintentar</button>
+          <button type="button" class="btn btn-ghost" id="sync-draft" hidden>Descargar borrador</button>
+          <button type="button" class="btn btn-danger" id="sync-reload" hidden>Cargar versión remota</button>
+          <button type="button" class="btn btn-ghost" id="sync-logout">Cerrar sesión</button>
+        </div>
+      </div>
+      <main id="contenido" class="content" tabindex="-1"></main>
+    </div>
+  </div>
+
+  <div id="modal-root"></div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0"></script>
+  <script src="supabase.js?v=1.2"></script>
+  <script src="app.js?v=1.2"></script>
+</body>
+</html>
