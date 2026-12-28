@@ -1099,3 +1099,17 @@ tbody tr:hover td {
 @media(max-width:860px){.sync-box{margin-left:14px;margin-right:14px}.sync-details{flex-basis:100%}}
 @media(max-width:480px){.auth-card{padding:24px}.auth-screen{padding:16px}.sync-buttons{width:100%}.sync-buttons .btn{min-height:40px}}
 @media print{.sync-box,.auth-screen{display:none!important}}
+
+/* Copias y restauración — versión 1.3 */
+.backup-note {display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;margin:0 0 16px;border:1px solid #d5e0e5;border-radius:12px;background:#fff;}
+.backup-note.backup-due {background:#f8f3e7;border-color:#e6d8b8;}
+.backup-note strong,.backup-note span {display:block;}
+.backup-note span {font-size:.875rem;color:#526373;margin-top:3px;}
+.restore-warning {background:#fff1df;border:1px solid #e8c89c;color:#71471d;border-radius:10px;padding:12px;line-height:1.45;margin:0 0 14px;}
+.restore-meta {margin:12px 0 8px;overflow-wrap:anywhere;}
+.restore-meta p {margin:5px 0;}
+.restore-compare {margin:0 0 14px;}
+.restore-ack {margin-top:12px;align-items:flex-start;}
+#restore-file {max-width:100%;}
+#restore-protection {padding:12px;border:1px solid #d5e0e5;border-radius:10px;}
+@media (max-width:600px){.backup-note{flex-direction:column;align-items:stretch;}.restore-compare th,.restore-compare td{font-size:.82rem;}}

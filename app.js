@@ -636,9 +636,9 @@
     }).join("") + "</div>" : emptyBlock("Sin vencimientos pendientes", "No hay pagos previstos en este ámbito.");
 
     return '<section>' +
-      '<div class="home-intro"><div class="brand-lockup"><img src="assets/logo.svg" width="58" height="58" alt=""><div><h2>Resumen de ' + esc(periodLabel()) + "</h2><p class=\"muted\">Ámbito " + esc(scopeLabel()) + " · versión 1.2</p></div></div>" +
+      '<div class="home-intro"><div class="brand-lockup"><img src="assets/logo.svg" width="58" height="58" alt=""><div><h2>Resumen de ' + esc(periodLabel()) + "</h2><p class=\"muted\">Ámbito " + esc(scopeLabel()) + " · versión 1.3</p></div></div>" +
       '<button type="button" class="btn btn-primary btn-lg" data-action="nuevo-movimiento">' + ICONS.plus + " Nuevo movimiento</button></div>" +
-      '<div class="page-tools">' + scopeControl() + "</div>" +
+      backupReminder(true) + '<div class="page-tools">' + scopeControl() + "</div>" +
       '<div class="kpi-grid">' +
       kpi("kpi-in", "Ingresos", now.ingresos, deltaText(now.ingresos, prev.ingresos)) +
       kpi("kpi-out", "Pagos totales", now.pagos, "Incluye gastos y pagos a proveedores.") +
@@ -859,8 +859,8 @@
       var uses = state.movements.filter(function (movItem) { return movItem.methodId === m.id; }).length;
       return "<tr><td>" + esc(m.nombre) + "</td><td class=\"num\">" + uses + "</td><td><div class=\"row-actions\"><button type=\"button\" class=\"icon-btn\" data-action=\"editar-metodo\" data-id=\"" + esc(m.id) + "\" aria-label=\"Editar método\">" + ICONS.pencil + "</button><button type=\"button\" class=\"icon-btn\" data-action=\"eliminar-metodo\" data-id=\"" + esc(m.id) + "\" aria-label=\"Eliminar método\">" + ICONS.trash + "</button></div></td></tr>";
     }).join("");
-    return '<section><div class="page-head"><div><h2>Configuración</h2><p>Tipos, conceptos y métodos de pago. Los cambios se guardan en tu cuenta.</p></div><div class="toolbar"><button type="button" class="btn btn-ghost" data-action="saldo-inicial">Saldo inicial</button><button type="button" class="btn btn-primary" data-action="exportar-copia">Descargar copia JSON</button></div></div>' +
-      '<div class="config-grid"><article class="card"><div class="card-head"><h3>Tipos</h3><button type="button" class="btn btn-primary" data-action="nuevo-tipo">Añadir tipo</button></div><div class="table-wrap"><table class="compact"><thead><tr><th>Nombre</th><th>Importe</th><th class="num">Conceptos</th><th>Acciones</th></tr></thead><tbody>' + typeRows + "</tbody></table></div></article>" +
+    return '<section><div class="page-head"><div><h2>Configuración</h2><p>Tipos, conceptos y métodos de pago. Los cambios se guardan en tu cuenta.</p></div><div class="toolbar"><button type="button" class="btn btn-ghost" data-action="saldo-inicial">Saldo inicial</button><button type="button" class="btn btn-primary" data-action="exportar-copia">Descargar copia JSON</button><button type="button" class="btn btn-ghost" data-action="restaurar-copia">Restaurar copia JSON</button></div></div>' +
+      backupReminder() + '<div class="config-grid"><article class="card"><div class="card-head"><h3>Tipos</h3><button type="button" class="btn btn-primary" data-action="nuevo-tipo">Añadir tipo</button></div><div class="table-wrap"><table class="compact"><thead><tr><th>Nombre</th><th>Importe</th><th class="num">Conceptos</th><th>Acciones</th></tr></thead><tbody>' + typeRows + "</tbody></table></div></article>" +
       '<article class="card"><div class="card-head"><h3>Conceptos</h3><button type="button" class="btn btn-primary" data-action="nuevo-concepto">Añadir concepto</button></div><div class="field" style="max-width:280px;margin-bottom:12px"><label for="filtro-config-tipo">Filtrar por tipo</label><select id="filtro-config-tipo"><option value="">Todos</option>' + options(state.types, state.configTypeFilter || "", function (t) { return t.nombre; }) + '</select></div><div class="table-wrap"><table class="compact"><thead><tr><th>Concepto</th><th>Tipo</th><th>Naturaleza</th><th>Acciones</th></tr></thead><tbody>' + conceptRows + "</tbody></table></div></article>" +
       '<article class="card"><div class="card-head"><h3>Métodos de pago</h3><button type="button" class="btn btn-primary" data-action="nuevo-metodo">Añadir método</button></div><div class="table-wrap"><table class="compact"><thead><tr><th>Nombre</th><th class="num">Usos</th><th>Acciones</th></tr></thead><tbody>' + methodRows + "</tbody></table></div></article></div></section>";
   }
@@ -1134,6 +1134,7 @@
   }
 
   function closeModal() {
+    restoreDraft=null;
     document.getElementById("modal-root").innerHTML = "";
     document.body.classList.remove("modal-open");
     state.editingId = null;
@@ -1606,7 +1607,9 @@
     if (!el || el.disabled) return;
     var action = el.dataset.action;
     var id = el.dataset.id;
-    if(action==="exportar-copia"){exportLedger(false);return;}
+    if(action==="exportar-copia"){exportLedger(false);renderMain();return;}
+    if(action==="restaurar-copia"){openRestore();return;}
+    if(action==="descargar-preventiva"){preventiveDownload();return;}
     if(action==="saldo-inicial"){openOpening();return;}
     if(purchaseAction(action,id))return;
     if (action === "scope") {
@@ -1695,6 +1698,8 @@
   function onChange(event) {
     if(!cloud.active||cloud.busy||cloud.pending||cloud.phase==="offline"||cloud.phase==="error"||cloud.phase==="conflict")return;
     var id = event.target.id;
+    if(id==="restore-file"){loadRestoreFile(event.target);return;}
+    if(id==="restore-ack"){cloudElement("restore-submit").disabled=!(restoreDraft&&restoreDraft.preventive&&event.target.checked);return;}
     if(id==="compra-proveedor"||id==="compra-filtro"){state[id==="compra-proveedor"?"purchaseSupplier":"purchaseFilter"]=event.target.value;renderMain();}
     else if(id==="compra-buscar"){state.purchaseQuery=event.target.value;renderMain();}
     else if(id==="doc-supplier"||id==="doc-date"){refreshChildren();refreshPurchasePreview();}
@@ -1752,6 +1757,7 @@
     if(event.target.id==="auth-form")return;
     if(!cloud.active||cloud.busy||cloud.pending||cloud.phase==="offline"||cloud.phase==="error"||cloud.phase==="conflict"){event.preventDefault();return;}
     if(event.target.id==="opening-form"){saveOpening(event);return;}
+    if(event.target.id==="restore-form"){submitRestore(event);return;}
     if (event.target.id === "purchase-form") savePurchase(event);
     else if(event.target.id==="purchase-payment-form") savePurchasePayment(event);
     else if (event.target.id === "movement-form") saveMovement(event);
@@ -1993,12 +1999,172 @@
       cloudStatus(cloud.pending?"error":"offline","No se pudo sincronizar. "+safeError(e)+" Reintenta cuando tengas conexión.");
     } finally {if(token===cloud.generation)cloud.reading=false;}
   }
-  function exportLedger(draft) {
+  // Copias independientes: la restauración nunca combina ni modifica registros por separado.
+  var restoreDraft = null;
+  var MAX_BACKUP_BYTES = 16 * 1024 * 1024;
+  function objectRecord(x) {return !!x && typeof x==="object" && !Array.isArray(x);}
+  function requireBackup(ok,message) {if(!ok)throw new Error(message);}
+  function validString(x,required) {return typeof x==="string" && (!required || !!x.trim());}
+  function validMoney(x,positive) {return typeof x==="number"&&Number.isFinite(x)&&Math.abs(x)<=Number.MAX_SAFE_INTEGER/100&&(positive?x>0:x>=0)&&Math.abs(x*100-Math.round(x*100))<0.0001;}
+  function validateBackupData(data) {
+    validateLedger(data);
+    requireBackup(Object.keys(data).every(function(k){return ledgerKeys.includes(k)||["seq","schemaVersion","openingBalance"].includes(k);}),"La copia contiene campos de una versión no compatible.");
+    var required=Object.create(null), maxId=1000;
+    ledgerKeys.forEach(function(k){
+      var ids=new Map();
+      data[k].forEach(function(x){
+        requireBackup(objectRecord(x)&&typeof x.id==="string"&&/^[A-Za-z0-9_-]+$/.test(x.id)&&!ids.has(x.id),"Identificador inválido o repetido en "+k+".");
+        ids.set(x.id,x);
+        var seq=/^(?:tipo|con|met|prov|mov|ven|doc|pago-compra)-(\d+)$/.exec(x.id);
+        if(seq)maxId=Math.max(maxId,Number(seq[1]));
+      });
+      required[k]=ids;
+    });
+    requireBackup(data.seq>=maxId,"El contador de identificadores no es válido.");
+    var ty=required.types, co=required.concepts, me=required.methods, su=required.suppliers, mo=required.movements, docs=required.purchases, pays=required.purchasePayments;
+    var o=data.openingBalance;
+    requireBackup((o.fecha===""||isISODate(o.fecha))&&validMoney(o.efectivo,false)&&validMoney(Math.abs(o.banco),false),"Saldo inicial inválido.");
+    ty.forEach(function(t){requireBackup(validString(t.nombre,true)&&typeof t.desglose==="boolean","Tipo de movimiento inválido.");});
+    co.forEach(function(c){requireBackup(validString(c.nombre,true)&&ty.has(c.typeId)&&["ingreso","pago"].includes(c.naturaleza),"Concepto o tipo asociado inválido.");});
+    me.forEach(function(m){requireBackup(validString(m.nombre,true),"Método de pago inválido.");});
+    su.forEach(function(s){requireBackup(validString(s.nombre,true)&&["ref","email","telefono"].every(function(k){return validString(s[k],false);}),"Proveedor inválido.");});
+    requireBackup(ty.has("t-venta")&&ty.get("t-venta").desglose&&ty.has("t-proveedor")&&!ty.get("t-proveedor").desglose,"Faltan los tipos reservados de Ventas o Compras.");
+    ["p-efectivo","p-tarjeta","p-mixto"].forEach(function(id){requireBackup(me.has(id),"Falta un método de pago reservado.");});
+    ["c-factura","c-adicional"].forEach(function(id){requireBackup(co.has(id)&&co.get(id).typeId==="t-proveedor"&&co.get(id).naturaleza==="pago","Falta un concepto reservado de Compras.");});
+    mo.forEach(function(m){
+      requireBackup(isISODate(m.fecha)&&ty.has(m.typeId)&&co.has(m.conceptId)&&co.get(m.conceptId).typeId===m.typeId&&me.has(m.methodId)&&["casa","tienda"].includes(m.ambito)&&validString(m.descripcion,false)&&validString(m.supplierId,false)&&(!m.supplierId||su.has(m.supplierId)),"Movimiento inválido o con referencias incompletas.");
+      requireBackup(validMoney(m.importe,true)&&validMoney(m.efectivo,false)&&validMoney(m.tarjeta,false),"Importes de movimiento inválidos.");
+      requireBackup(ty.get(m.typeId).desglose?round2(m.efectivo+m.tarjeta)===m.importe:(m.efectivo===0&&m.tarjeta===0),"El importe de un movimiento no coincide con su desglose.");
+      if(m.purchasePaymentId)requireBackup(pays.has(m.purchasePaymentId)&&pays.get(m.purchasePaymentId).movementId===m.id,"Movimiento de compra sin pago correspondiente.");
+    });
+    required.dues.forEach(function(d){
+      requireBackup(isISODate(d.fecha)&&validMoney(d.importe,true)&&validString(d.descripcion,true)&&["casa","tienda"].includes(d.ambito)&&["pendiente","pagado"].includes(d.estado)&&validString(d.supplierId,false)&&(!d.supplierId||su.has(d.supplierId)),"Vencimiento inválido.");
+    });
+    docs.forEach(function(d){
+      requireBackup(["factura","albaran"].includes(d.kind)&&su.has(d.supplierId)&&validString(d.number,true)&&isISODate(d.date)&&(d.due===""||(isISODate(d.due)&&d.due>=d.date))&&validMoney(d.amount,true)&&validString(d.notes,false)&&validString(d.invoiceId,false),"Documento de compra inválido.");
+      if(d.invoiceId){
+        var parent=docs.get(d.invoiceId);
+        requireBackup(d.kind==="albaran"&&parent&&parent.kind==="factura"&&!parent.invoiceId&&parent.supplierId===d.supplierId&&parent.date>=d.date,"Agrupación de albaranes inválida.");
+      }
+    });
+    var paid=new Map();
+    pays.forEach(function(p){
+      requireBackup(su.has(p.supplierId)&&isISODate(p.date)&&me.has(p.methodId)&&validMoney(p.amount,true)&&typeof p.extra==="boolean"&&Array.isArray(p.allocations)&&p.allocations.length&&mo.has(p.movementId),"Pago de compra inválido.");
+      var m=mo.get(p.movementId);
+      requireBackup(m.purchasePaymentId===p.id&&m.typeId==="t-proveedor"&&m.ambito==="tienda"&&m.supplierId===p.supplierId&&m.fecha===p.date&&m.methodId===p.methodId&&m.importe===p.amount&&m.conceptId===(p.extra?"c-adicional":"c-factura")&&(!p.extra||p.methodId==="p-efectivo"),"Un pago no coincide con su movimiento de tesorería.");
+      var total=0,seen=new Set();
+      p.allocations.forEach(function(a){
+        var d=objectRecord(a)&&docs.get(a.docId);
+        requireBackup(d&&!seen.has(a.docId)&&d.supplierId===p.supplierId&&d.date<=p.date&&validMoney(a.amount,true),"Asignación de pago inválida.");
+        seen.add(a.docId); total=round2(total+a.amount);
+        if(!p.extra)paid.set(a.docId,round2((paid.get(a.docId)||0)+a.amount));
+      });
+      requireBackup(total===p.amount,"Las asignaciones de un pago no suman su importe.");
+    });
+    var grouped=new Map();
+    docs.forEach(function(d){if(d.invoiceId)grouped.set(d.invoiceId,round2((grouped.get(d.invoiceId)||0)+(paid.get(d.id)||0)));});
+    docs.forEach(function(d){requireBackup(round2((paid.get(d.id)||0)+(grouped.get(d.id)||0))<=d.amount,"Un documento tiene pagos superiores a su importe.");});
+    return data;
+  }
+  function parseBackup(text,userId) {
+    var b;
+    try{b=JSON.parse(text.replace(/^\uFEFF/,""));}catch(e){throw new Error("No es un archivo JSON válido.");}
+    requireBackup(objectRecord(b)&&objectRecord(b.datos)&&typeof b.exportedAt==="string"&&Number.isFinite(Date.parse(b.exportedAt))&&Number.isSafeInteger(b.revision)&&b.revision>=1&&typeof b.pending==="boolean","No es una copia de El Timón Contabilidad compatible.");
+    if(b.format!==undefined)requireBackup(b.format==="el-timon-contabilidad","El archivo pertenece a otra aplicación.");
+    if(b.ownerId!==undefined)requireBackup(b.ownerId===userId,"La copia pertenece a otra cuenta.");
+    validateBackupData(b.datos);
+    return b;
+  }
+  function backupLocalKey(){return "el-timon-ultima-copia:"+(cloud.user?cloud.user.id:"");}
+  function lastBackupDate(){try{var value=Number(localStorage.getItem(backupLocalKey()));return Number.isFinite(value)&&value>0&&value<=Date.now()?value:0;}catch(e){return 0;}}
+  function backupReminder(home){
+    var date=lastBackupDate(),old=!date||Date.now()-date>=7*86400000;
+    if(home&&!old)return "";
+    return '<div class="backup-note '+(old?'backup-due':'')+'"><div><strong>'+(old?'Copia de seguridad recomendada':'Copia solicitada recientemente')+'</strong><span>'+(date?'Última descarga solicitada en este navegador: '+esc(new Date(date).toLocaleDateString("es-ES"))+'.':'No consta una descarga en este navegador.')+' Guarda tus copias fuera de GitHub. El aviso es local a este dispositivo.</span></div>'+(home?'<button type="button" class="btn btn-ghost" data-action="exportar-copia">Descargar copia JSON</button>':'')+'</div>';
+  }
+  function openRestore(){
+    restoreDraft=null;
+    openShell("Restaurar copia de seguridad",'<form id="restore-form"><div class="modal-body"><p class="restore-warning"><strong>La restauración reemplaza toda la contabilidad actual.</strong> No añade ni fusiona movimientos. Los cambios se guardarán en Supabase y llegarán a tus otros dispositivos.</p><div class="field"><label for="restore-file">Archivo de copia JSON (máximo 16 MB)</label><input id="restore-file" type="file" accept=".json,application/json"></div><p id="restore-status" class="muted" role="status" aria-live="polite">Selecciona una copia creada por El Timón Contabilidad.</p><div id="restore-preview" hidden></div><div id="restore-protection" hidden><button type="button" class="btn btn-ghost" id="restore-prevent" data-action="descargar-preventiva">Descargar copia preventiva de los datos actuales</button><label class="checkline restore-ack"><input type="checkbox" id="restore-ack" disabled> He guardado la copia preventiva y acepto reemplazar toda la contabilidad.</label></div><p id="form-error" class="form-error" role="alert"></p></div><footer><button type="button" class="btn btn-ghost" data-action="cerrar-modal">Cancelar</button><button type="submit" class="btn btn-danger" id="restore-submit" disabled>Restaurar en Supabase</button></footer></form>');
+  }
+  function countComparison(current,other){
+    var keys=[["types","Tipos"],["concepts","Conceptos"],["methods","Métodos"],["suppliers","Proveedores"],["movements","Movimientos"],["purchases","Facturas y albaranes"],["purchasePayments","Pagos de compras"],["dues","Recordatorios"]];
+    return '<div class="table-wrap restore-compare"><table class="compact"><thead><tr><th>Contenido</th><th class="num">Actual</th><th class="num">Copia</th></tr></thead><tbody>'+keys.map(function(k){return '<tr><td>'+k[1]+'</td><td class="num">'+current[k[0]].length+'</td><td class="num">'+other[k[0]].length+'</td></tr>';}).join("")+'</tbody></table></div>';
+  }
+  async function loadRestoreFile(input){
+    restoreDraft=null;
+    var preview=cloudElement("restore-preview"), protection=cloudElement("restore-protection"), ack=cloudElement("restore-ack"), submit=cloudElement("restore-submit"), status=cloudElement("restore-status");
+    if(!preview||!protection||!ack||!submit||!status)return;
+    preview.hidden=true;protection.hidden=true;ack.checked=false;ack.disabled=true;submit.disabled=true;
+    setFormError("");
+    var file=input.files&&input.files[0],generation=cloud.generation,user=cloud.user,revision=cloud.revision;
+    if(!file){status.textContent="Selecciona una copia creada por El Timón Contabilidad.";return;}
+    status.textContent="Comprobando el archivo…";
+    try{
+      requireBackup(file.size>0&&file.size<=MAX_BACKUP_BYTES,"El archivo está vacío o supera los 16 MB.");
+      var b=parseBackup(await file.text(),user.id);
+      if(generation!==cloud.generation||cloudElement("restore-file")!==input||input.files[0]!==file)return;
+      requireBackup(revision===cloud.revision&&!cloud.pending&&!cloud.busy&&cloud.phase==="saved","La contabilidad ha cambiado. Sincroniza y vuelve a abrir la restauración.");
+      restoreDraft={backup:b,revision:revision,userId:user.id,preventive:false};
+      status.textContent="Estructura y relaciones verificadas. Revisa la comparación antes de restaurar.";
+      preview.innerHTML='<div class="restore-meta"><strong>'+esc(file.name)+'</strong><p class="muted">Fecha de copia: '+esc(new Date(b.exportedAt).toLocaleString("es-ES"))+' · revisión '+b.revision+'</p>'+(b.ownerId===undefined?'<p class="muted">Copia de una versión anterior: la cuenta de origen no está identificada en el archivo. Comprueba que sea tuya.</p>':'')+(b.pending?'<p class="restore-warning">Es un borrador de cambios sin confirmar. Comprueba cuidadosamente su contenido.</p>':'')+'</div>'+countComparison(snapshot(),b.datos);
+      preview.hidden=false;protection.hidden=false;
+    }catch(e){
+      if(generation!==cloud.generation||cloudElement("restore-file")!==input||input.files[0]!==file)return;
+      status.textContent="El archivo no se puede restaurar.";setFormError(safeError(e));
+    }
+  }
+  function preventiveDownload(){
+    var draft=restoreDraft;
+    if(!draft||draft.revision!==cloud.revision||draft.userId!==cloud.user.id)return setFormError("Sincroniza y vuelve a iniciar la restauración.");
+    try{
+      exportLedger(false,true);
+      draft.preventive=true;
+      var ack=cloudElement("restore-ack");ack.disabled=false;ack.checked=false;
+      cloudElement("restore-submit").disabled=true;
+      cloudText("restore-status","Descarga preventiva solicitada. Comprueba que el archivo se haya guardado antes de confirmar.");
+    }catch(e){setFormError("No se pudo iniciar la descarga preventiva. No se restaurará nada.");}
+  }
+  async function submitRestore(event){
+    event.preventDefault();
+    var draft=restoreDraft,ack=cloudElement("restore-ack");
+    if(!draft||!draft.preventive||!ack||!ack.checked)return setFormError("Guarda primero la copia preventiva y confirma.");
+    if(cloud.reading||cloud.busy||cloud.pending||cloud.phase!=="saved"||draft.userId!==cloud.user.id||draft.revision!==cloud.revision)return setFormError("Hay una sincronización en curso o una revisión diferente. Espera o vuelve a empezar.");
+    if(same(draft.backup.datos,cloud.baseline)){closeModal();toast("La copia es idéntica a la contabilidad actual. No se ha modificado nada.");return;}
+    if(!window.confirm("Se reemplazarán los datos de todos tus dispositivos con la copia seleccionada. ¿Restaurar ahora?"))return;
+    var token=cloud.generation;
+    cloud.busy=true;cloudStatus("saving","Verificando revisión antes de restaurar…");
+    ["restore-submit","restore-file","restore-prevent","restore-ack"].forEach(function(id){cloudElement(id).disabled=true;});
+    var verified=false;
+    try{
+      var row=await ElTimonDB.read(cloud.user.id);
+      if(token!==cloud.generation)return;
+      if(restoreDraft!==draft){cloud.busy=false;cloudStatus("saved",readyMessage());return;}
+      if(!row||Number(row.revision)!==draft.revision||!same(row.datos,cloud.baseline)){
+        cloud.busy=false;closeModal();await syncRemote(true);toast("Restauración cancelada: otro dispositivo guardó datos. Revisa la versión actual y empieza de nuevo.");return;
+      }
+      // La escritura posterior usa la misma revisión verificada, nunca sobrescribe una revisión más nueva.
+      verified=true;
+      validateBackupData(draft.backup.datos);
+      applyLedger(draft.backup.datos);
+      cloud.pending={data:snapshot(),expected:cloud.revision,base:cloud.baseline};
+      closeModal();cloud.busy=false;fillPeriodSelects();renderMain();
+      await saveCloud(false);
+    }catch(e){
+      if(token!==cloud.generation)return;
+      cloud.busy=false;
+      if(cloud.pending){cloudStatus("error","Restauración no confirmada. Reintenta o descarga un borrador.");}
+      else if(!verified){closeModal();cloudStatus("offline","No se pudo verificar la revisión. No se ha restaurado nada. Sincroniza y vuelve a empezar.");}
+      else {cloudStatus("saved",readyMessage());if(restoreDraft===draft){setFormError("No se ha restaurado nada. "+safeError(e));["restore-submit","restore-file","restore-prevent","restore-ack"].forEach(function(id){cloudElement(id).disabled=false;});}}
+    }
+  }
+  function exportLedger(draft,preventive) {
     var data=draft&&cloud.pending?cloud.pending.data:snapshot();
-    var file=new Blob([JSON.stringify({exportedAt:new Date().toISOString(),revision:cloud.revision,pending:!!draft,datos:data},null,2)],{type:"application/json"});
+    var stamp=new Date(),time=stamp.toISOString().replace(/[:.]/g,"-");
+    var file=new Blob([JSON.stringify({format:"el-timon-contabilidad",ownerId:cloud.user.id,exportedAt:stamp.toISOString(),revision:cloud.revision,pending:!!draft,datos:data},null,2)],{type:"application/json"});
     var url=URL.createObjectURL(file),a=document.createElement("a");
-    a.href=url;a.download=(draft?"El_Timon_Borrador_":"El_Timon_Copia_")+todayISO()+".json";
+    a.href=url;a.download=(draft?"El_Timon_Borrador_":preventive?"El_Timon_Preventiva_":"El_Timon_Copia_")+time+"_r"+cloud.revision+".json";
     document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(url);},1000);
+    if(!draft){try{localStorage.setItem(backupLocalKey(),String(stamp.getTime()));}catch(e){}}
   }
   async function logoutCloud() {
     if(cloud.busy)return;
