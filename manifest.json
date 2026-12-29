@@ -1,0 +1,26 @@
+{
+  "id": "/el-timon-contabilidad/",
+  "name": "El Timón Contabilidad",
+  "short_name": "Contabilidad",
+  "lang": "es",
+  "description": "Gestión económica privada de El Timón.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#F4F6F9",
+  "theme_color": "#112C46",
+  "icons": [
+    {
+      "src": "assets/contabilidad-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "assets/contabilidad-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
