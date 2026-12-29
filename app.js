@@ -48,7 +48,7 @@
   };
 
   function svg(body) {
-    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + body + "</svg>";
+    return '<svg xmlns="http://www.w3.org/2000/svg" class="ui-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' + body + "</svg>";
   }
 
   var ICONS = {
@@ -64,8 +64,8 @@
     panel: svg('<rect x="4" y="5" width="16" height="14" rx="2"/><path d="M9 5v14"/>'),
     menu: svg('<path d="M4 7h16M4 12h16M4 17h16"/>'),
     plus: svg('<path d="M12 5v14M5 12h14"/>'),
-    pencil: svg('<path d="M4 20h4L18 10l-4-4L4 16z"/><path d="M12.5 6.5l4 4"/>'),
-    trash: svg('<path d="M5 7h14"/><path d="M9 7V5h6v2"/><path d="M7.5 7l.8 13h7.4l.8-13"/>'),
+    pencil: svg('<path d="M4 20h4L18 10l-4-4L4 16z"/><path d="M12.5 6.5l4 4"/>') + '<span class="action-label" aria-hidden="true">Editar</span>',
+    trash: svg('<path d="M5 7h14"/><path d="M9 7V5h6v2"/><path d="M7.5 7l.8 13h7.4l.8-13"/>') + '<span class="action-label" aria-hidden="true">Eliminar</span>',
     close: svg('<path d="M6 6l12 12M18 6 6 18"/>'),
     print: svg('<path d="M7 8V4h10v4"/><rect x="5" y="9" width="14" height="7" rx="1.5"/><path d="M8 14h8v6H8z"/>')
   };
@@ -637,7 +637,7 @@
     }).join("") + "</div>" : emptyBlock("Sin vencimientos pendientes", "No hay pagos previstos en este ámbito.");
 
     return '<section>' +
-      '<div class="home-intro"><div class="brand-lockup"><img src="assets/logo.svg" width="58" height="58" alt=""><div><h2>Resumen de ' + esc(periodLabel()) + "</h2><p class=\"muted\">Ámbito " + esc(scopeLabel()) + " · versión 1.4</p></div></div>" +
+      '<div class="home-intro"><div class="brand-lockup"><img src="assets/logo.svg" width="58" height="58" alt=""><div><h2>Resumen de ' + esc(periodLabel()) + "</h2><p class=\"muted\">Ámbito " + esc(scopeLabel()) + " · versión 1.4.1</p></div></div>" +
       '<button type="button" class="btn btn-primary btn-lg" data-action="nuevo-movimiento">' + ICONS.plus + " Nuevo movimiento</button></div>" +
       backupReminder(true) + '<div class="page-tools">' + scopeControl() + "</div>" +
       '<div class="kpi-grid">' +

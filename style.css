@@ -1117,3 +1117,41 @@ tbody tr:hover td {
 /* Deuda de apertura */
 #opening-debt-document[hidden],#opening-debt-paid-wrap[hidden]{display:none!important;}
 #opening-debt-document{padding:10px;border:1px solid #d5e0e5;border-radius:10px;}
+
+/* 1.4.1 — dimensiones intrínsecas de los iconos para Safari/WebKit.
+   Los dibujos no pueden encogerse a cero dentro de los botones flex. */
+.ui-icon {
+  display:block;
+  width:20px;
+  height:20px;
+  flex:0 0 20px;
+  flex-shrink:0;
+  pointer-events:none;
+  stroke:currentColor;
+  fill:none;
+}
+.nav-icon .ui-icon {width:22px;height:22px;flex-basis:22px;}
+.btn .nav-icon .ui-icon {width:18px;height:18px;flex-basis:18px;}
+.icon-btn {padding:0;-webkit-appearance:none;appearance:none;}
+.icon-btn > .ui-icon {width:20px;height:20px;min-width:20px;min-height:20px;flex:0 0 20px;}
+.row-actions > .icon-btn {flex:0 0 42px;}
+.action-label {display:none;pointer-events:none;}
+@media (max-width:860px) {
+  /* Texto legible también si un navegador no llegara a pintar el SVG. */
+  .row-actions > .icon-btn[data-action^="editar-"],
+  .row-actions > .icon-btn[data-action^="eliminar-"] {
+    flex:0 0 64px;
+    width:64px;
+    height:52px;
+    padding:4px;
+    flex-direction:column;
+    gap:2px;
+  }
+  .row-actions .icon-btn > .action-label {
+    display:block;
+    font-size:11px;
+    font-weight:600;
+    line-height:1.2;
+    white-space:nowrap;
+  }
+}
