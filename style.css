@@ -1113,3 +1113,7 @@ tbody tr:hover td {
 #restore-file {max-width:100%;}
 #restore-protection {padding:12px;border:1px solid #d5e0e5;border-radius:10px;}
 @media (max-width:600px){.backup-note{flex-direction:column;align-items:stretch;}.restore-compare th,.restore-compare td{font-size:.82rem;}}
+
+/* Deuda de apertura */
+#opening-debt-document[hidden],#opening-debt-paid-wrap[hidden]{display:none!important;}
+#opening-debt-document{padding:10px;border:1px solid #d5e0e5;border-radius:10px;}
