@@ -1155,3 +1155,20 @@ tbody tr:hover td {
     white-space:nowrap;
   }
 }
+
+/* Liquidaciones y pagarés */
+.note-summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 24px;margin:0 0 16px;padding:16px 20px;border:1px solid var(--line);border-radius:14px;background:#fff}
+.note-summary>div{display:flex;flex-direction:column;gap:4px;min-width:0}
+.note-summary>div span,.note-summary p{color:var(--muted);font-size:13px;margin:0}
+.note-summary strong{font-size:23px;color:var(--navy,#112c46)}
+.note-summary p{grid-column:1/-1}
+.note-entry{min-width:0}
+.note-entry .card-head,.purchase-checks .card-head{gap:10px;flex-wrap:wrap}
+.note-line{border:1px solid var(--line);padding:12px;border-radius:12px;margin:10px 0;background:#f7f9fb}
+.note-line-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.note-line-head .btn{font-size:12px;padding:6px 12px}
+.note-line .field input{width:100%;min-width:0}
+@media(max-width:600px){.note-summary{grid-template-columns:1fr;padding:12px}.note-summary strong{font-size:20px}.note-entry .card-head{align-items:flex-start}.note-line{padding:10px}.note-line .field{min-width:0}}
+.note-preview-line{display:block}
+.note-entry .purchase-checks{max-height:300px}
+.note-line-head strong{font-size:14px}
