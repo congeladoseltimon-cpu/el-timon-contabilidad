@@ -34,6 +34,7 @@
     purchases: [],
     purchasePayments: [],
     promissoryNotes: [],
+    supplierCredits: [],
     purchaseSupplier: "",
     purchaseFilter: "pendientes",
     seq: 1000,
@@ -638,7 +639,7 @@
     }).join("") + "</div>" : emptyBlock("Sin vencimientos pendientes", "No hay pagos previstos en este ámbito.");
 
     return '<section>' +
-      '<div class="home-intro"><div class="brand-lockup"><img src="assets/logo.svg" width="58" height="58" alt=""><div><h2>Resumen de ' + esc(periodLabel()) + "</h2><p class=\"muted\">Ámbito " + esc(scopeLabel()) + " · versión 1.5</p></div></div>" +
+      '<div class="home-intro"><div class="brand-lockup"><img src="assets/logo.svg" width="58" height="58" alt=""><div><h2>Resumen de ' + esc(periodLabel()) + "</h2><p class=\"muted\">Ámbito " + esc(scopeLabel()) + " · versión 1.6</p></div></div>" +
       '<button type="button" class="btn btn-primary btn-lg" data-action="nuevo-movimiento">' + ICONS.plus + " Nuevo movimiento</button></div>" +
       backupReminder(true) + '<div class="page-tools">' + scopeControl() + "</div>" +
       '<div class="kpi-grid">' +
@@ -731,16 +732,16 @@
     }).map(function (s) {
       var paid = round2(monthMoves.filter(function (m) { return m.supplierId === s.id; }).reduce(function (sum, m) { return sum + movementTotal(m); }, 0));
       var debt = purchaseDebt(purchaseCutoff(), s.id);
-      return "<tr><td><span class=\"cell-title\">" + esc(s.nombre) + '</span><span class="cell-sub">' + esc(s.ref) + "</span></td><td>" + esc(s.email) + '<span class="cell-sub">' + esc(s.telefono) + "</span></td><td class=\"num\">" + esc(formatMoney(paid)) + "</td><td class=\"num\">" + esc(formatMoney(debt)) + (noteCommitmentTotal(purchaseCutoff(),s.id)?'<span class="cell-sub">En pagarés: '+formatMoney(noteCommitmentTotal(purchaseCutoff(),s.id))+'</span>':"") + "</td><td><div class=\"row-actions\"><button type=\"button\" class=\"btn btn-ghost\" data-action=\"ver-proveedor\" data-id=\"" + esc(s.id) + "\">Ver pagos</button>" + purchaseButton("compras-proveedor","Documentos",s.id) + "<button type=\"button\" class=\"icon-btn\" data-action=\"editar-proveedor\" data-id=\"" + esc(s.id) + "\" aria-label=\"Editar " + esc(s.nombre) + "\">" + ICONS.pencil + "</button><button type=\"button\" class=\"icon-btn\" data-action=\"eliminar-proveedor\" data-id=\"" + esc(s.id) + "\" aria-label=\"Eliminar " + esc(s.nombre) + "\">" + ICONS.trash + "</button></div></td></tr>";
+      return "<tr><td><span class=\"cell-title\">" + esc(s.nombre) + '</span><span class="cell-sub">' + esc(s.ref) + "</span></td><td>" + esc(s.email) + '<span class="cell-sub">' + esc(s.telefono) + "</span></td><td class=\"num\">" + esc(formatMoney(paid)) + "</td><td class=\"num\">" + esc(formatMoney(debt)) + (supplierCreditRemaining(purchaseCutoff(),s.id)?'<span class="cell-sub">Abonos sin aplicar: '+formatMoney(supplierCreditRemaining(purchaseCutoff(),s.id))+'</span>':"") + (noteCommitmentTotal(purchaseCutoff(),s.id)?'<span class="cell-sub">En pagarés: '+formatMoney(noteCommitmentTotal(purchaseCutoff(),s.id))+'</span>':"") + "</td><td><div class=\"row-actions\"><button type=\"button\" class=\"btn btn-ghost\" data-action=\"ver-proveedor\" data-id=\"" + esc(s.id) + "\">Ver pagos</button>" + purchaseButton("compras-proveedor","Documentos",s.id) + purchaseButton("pago-automatico","Pagar",s.id) + purchaseButton("nuevo-abono","Abono",s.id) + "<button type=\"button\" class=\"icon-btn\" data-action=\"editar-proveedor\" data-id=\"" + esc(s.id) + "\" aria-label=\"Editar " + esc(s.nombre) + "\">" + ICONS.pencil + "</button><button type=\"button\" class=\"icon-btn\" data-action=\"eliminar-proveedor\" data-id=\"" + esc(s.id) + "\" aria-label=\"Eliminar " + esc(s.nombre) + "\">" + ICONS.trash + "</button></div></td></tr>";
     }).join("") || '<tr><td colspan="5">' + emptyBlock("Ningún proveedor coincide", "Añade un proveedor o cambia el filtro.") + "</td></tr>";
   }
 
   function renderProveedores() {
     var debt = purchaseDebt(purchaseCutoff());
     var paid = totals(movementsFor(state.year, state.month, "general").filter(isProveedor)).pagos;
-    return '<section><div class="page-head"><div><h2>Proveedores</h2><p>Deuda de facturas y albaranes abiertos al cierre del periodo.</p></div><div class="toolbar"><button type="button" class="btn btn-ghost" data-action="nuevo-proveedor">Añadir proveedor</button><button type="button" class="btn btn-primary" data-action="pago-agrupado">' + ICONS.plus + " Pago a proveedor</button></div></div>" +
+    return '<section><div class="page-head"><div><h2>Proveedores</h2><p>Deuda de facturas y albaranes abiertos al cierre del periodo.</p></div><div class="toolbar"><button type="button" class="btn btn-ghost" data-action="nuevo-proveedor">Añadir proveedor</button><button type="button" class="btn btn-primary" data-action="pago-automatico">' + ICONS.plus + " Pago a proveedor</button>" + purchaseButton("nuevo-abono","Registrar abono")+purchaseButton("pago-agrupado","Pago manual")+"</div></div>" +
       '<div class="kpi-grid"><div class="card kpi kpi-debt"><p class="kpi-label">Deuda de proveedores</p><p class="kpi-value">' + esc(formatMoney(debt)) + '</p><p class="kpi-sub">Documentos pendientes, incluidos los que no tienen fecha.</p></div><div class="card kpi kpi-out"><p class="kpi-label">Pagado en ' + esc(periodLabel()) + '</p><p class="kpi-value">' + esc(formatMoney(paid)) + '</p><p class="kpi-sub">Movimientos de tipo PROVEEDOR del mes, ámbito general.</p></div></div>' +
-      '<article class="card"><div class="filters" style="grid-template-columns:1fr"><div class="field"><label for="buscar-proveedor">Buscar proveedor</label><input id="buscar-proveedor" type="search" value="' + esc(state.supplierQuery) + '" placeholder="Nombre, referencia o correo"></div></div><div class="table-wrap" id="prov-results"><table><thead><tr><th>Proveedor</th><th>Contacto</th><th class="num">Pagado en el mes</th><th class="num">Deuda pendiente</th><th>Acciones</th></tr></thead><tbody>' + supplierRows() + "</tbody></table></div></article></section>";
+      '<article class="card"><div class="filters" style="grid-template-columns:1fr"><div class="field"><label for="buscar-proveedor">Buscar proveedor</label><input id="buscar-proveedor" type="search" value="' + esc(state.supplierQuery) + '" placeholder="Nombre, referencia o correo"></div></div><div class="table-wrap" id="prov-results"><table><thead><tr><th>Proveedor</th><th>Contacto</th><th class="num">Pagado en el mes</th><th class="num">Deuda pendiente</th><th>Acciones</th></tr></thead><tbody>' + supplierRows() + "</tbody></table></div></article>"+creditSummary(purchaseCutoff(),"")+creditTable(purchaseCutoff(),"")+"</section>";
   }
 
   function renderTesoreria() {
@@ -841,7 +842,7 @@
       kpi("kpi-net", "Saldo del periodo", now.resultado, "Ingresos − pagos") +
       kpi("kpi-debt", "Deuda a proveedores al cierre", debtAmount(state.scope), "Compras pendientes de todos los meses") +
       "</div>" +
-      (state.scope!=="casa"?noteSummary(purchaseCutoff(),""):"")+
+      (state.scope!=="casa"?noteSummary(purchaseCutoff(),"")+creditSummary(purchaseCutoff(),""):"")+
       reportTable("Por tipo", grouped(list, function (m) { return typeName(m.typeId); })) +
       reportTable("Por tipo y concepto", grouped(list, function (m) { return typeName(m.typeId)+" · "+(isProveedor(m)&&m.supplierId?supplierName(m.supplierId)+" · "+conceptName(m.conceptId):conceptName(m.conceptId)); })) +
       reportTable("Por concepto", grouped(list, function (m) { return isProveedor(m)&&m.supplierId?supplierName(m.supplierId):conceptName(m.conceptId); })) +
@@ -891,7 +892,7 @@
   function availableFor(doc,date){
     if(!doc||!activePurchase(doc,date)||doc.invoiceId)return 0;
     if(!noteLinks(doc))return Math.max(0,purchaseBalance(doc,LAST_DATE));
-    var dates=[date,LAST_DATE];
+    var dates=[date,LAST_DATE].concat(creditEventsFor(doc,date));
     state.promissoryNotes.forEach(function(n){if(n.allocations.some(function(a){return a.docId===doc.id;})){
       if(n.date>=date)dates.push(n.date);
       if(n.canceledDate>=date)dates.push(n.canceledDate);
@@ -1006,7 +1007,7 @@
     var previousSeq=state.seq,previousVersion=state.ledgerVersion,previousLength=state.promissoryNotes.length;
     var lid=nextId("liq");
     planned.forEach(function(n){n.id=nextId("pagare");n.liquidationId=lid;state.promissoryNotes.push(n);});
-    state.ledgerVersion=3;
+    state.ledgerVersion=Math.max(state.ledgerVersion,3);
     try{validateBackupData(snapshot());}catch(e){state.seq=previousSeq;state.ledgerVersion=previousVersion;state.promissoryNotes.splice(previousLength);return setFormError("No se guardó la liquidación: "+e.message);}
     state.purchaseSupplier=sid;state.purchaseFilter="todos";state.purchaseQuery="";
     selectPurchasePeriod(date);closeModal();go("compras");renderMain();toast("Liquidación guardada. No se ha registrado ningún pago.");
@@ -1073,6 +1074,177 @@
     return false;
   }
 
+  // Asignaciones automáticas: por antigüedad del documento, respetando pagos,
+  // abonos y reservas de pagarés incluso cuando la fecha introducida es histórica.
+  function oldestAvailable(sid,date){
+    if(!byId(state.suppliers,sid)||!isISODate(date))return [];
+    return state.purchases.filter(function(d){return d.supplierId===sid&&activePurchase(d,date)&&!d.invoiceId;})
+      .map(function(d){return {doc:d,amount:availableFor(d,date)};})
+      .filter(function(x){return x.amount>0;})
+      .sort(function(a,b){
+        return a.doc.date.localeCompare(b.doc.date)||(a.doc.openingDate?0:1)-(b.doc.openingDate?0:1)||purchaseEffectiveDate(a.doc).localeCompare(purchaseEffectiveDate(b.doc))||a.doc.id.localeCompare(b.doc.id,undefined,{numeric:true});
+      });
+  }
+  function fifoPlan(sid,date,amount){
+    var docs=oldestAvailable(sid,date),available=sumMoney(docs,function(x){return x.amount;}),left=amount,allocations=[];
+    docs.forEach(function(x){
+      var applied=round2(Math.min(left,x.amount));
+      if(applied>0){allocations.push({docId:x.doc.id,amount:applied});left=round2(left-applied);}
+    });
+    return {available:available,allocations:allocations,remainder:Math.max(0,round2(left)),allocated:round2(amount-left)};
+  }
+  function allocationPreview(allocations){
+    return allocations.length?'<div class="purchase-checks auto-allocation"><strong>Reparto automático · más antigua primero</strong>'+
+      allocations.map(function(a){var d=byId(state.purchases,a.docId);return '<div class="payment-line"><span>'+esc(purchaseLabel(d))+'<small>'+formatDate(d.date)+'</small></span><strong class="num">'+formatMoney(a.amount)+'</strong></div>';}).join("")+'</div>':"";
+  }
+  function openAutoPayment(sid){
+    if(!state.suppliers.length){go("proveedores");toast("Añade primero un proveedor.");return;}
+    purchaseForm("Pago a proveedor · automático","auto-payment-form",'<div class="form-grid">'+
+      purchaseField("auto-supplier","Proveedor",purchaseSelect("auto-supplier",state.suppliers,byId(state.suppliers,sid)?sid:(state.view==="compras"?state.purchaseSupplier:""),"Selecciona proveedor"),true)+
+      purchaseField("auto-method","Forma de pago",purchaseSelect("auto-method",state.methods,"p-transferencia","Selecciona"))+
+      purchaseField("auto-date","Fecha real del pago",purchaseInput("auto-date",todayISO(),'type="date"'))+
+      purchaseField("auto-amount","Cantidad a pagar (€)",purchaseInput("auto-amount","",'inputmode="decimal" placeholder="0,00"'),true)+
+      '<div class="span-2" id="auto-preview" aria-live="polite"></div><p class="span-2 muted">No tienes que seleccionar documentos. Solo se reparte deuda disponible, sin interferir con los pagarés ya emitidos. Registra aquí el dinero que realmente has pagado.</p></div>');
+    refreshAutoPayment();
+  }
+  function refreshAutoPayment(){
+    var box=document.getElementById("auto-preview");if(!box)return;
+    var sid=fieldValue("auto-supplier"),date=fieldValue("auto-date"),amount=parseAmount(fieldValue("auto-amount"));
+    if(!sid||!isISODate(date)||date>todayISO()){box.innerHTML='<p class="muted">Selecciona proveedor y fecha real del pago.</p>';return;}
+    var plan=fifoPlan(sid,date,validMoney(amount,true)?amount:0),unapplied=supplierCreditRemaining(date,sid);
+    box.innerHTML='<div class="total-box"><span class="muted">Deuda disponible sin pagarés</span><strong>'+formatMoney(plan.available)+'</strong>'+
+      (unapplied>0?'<span class="note-preview-line muted">Hay '+formatMoney(unapplied)+' de abonos sin aplicar. Puedes aplicarlos desde el histórico de abonos antes de registrar un pago.</span>':"")+
+      '</div>'+allocationPreview(plan.allocations)+(plan.remainder>0?'<p class="form-error">El pago supera la deuda disponible en '+formatMoney(plan.remainder)+'. Revisa el importe o registra antes los documentos pendientes.</p>':(plan.allocated>0?'<p class="muted">Deuda disponible restante tras el pago: '+formatMoney(round2(plan.available-plan.allocated))+'</p>':""));
+  }
+  function saveAutoPayment(event){
+    event.preventDefault();
+    var sid=fieldValue("auto-supplier"),date=fieldValue("auto-date"),method=fieldValue("auto-method"),amount=parseAmount(fieldValue("auto-amount"));
+    if(!byId(state.suppliers,sid)||!byId(state.methods,method)||!isISODate(date)||date>todayISO()||!validMoney(amount,true))return setFormError("Selecciona proveedor, método, fecha real e importe positivo.");
+    var plan=fifoPlan(sid,date,amount);
+    if(plan.remainder>0||plan.allocated!==amount)return setFormError("La cantidad supera la deuda disponible ("+formatMoney(plan.available)+"). No se ha registrado ningún pago.");
+    addPurchasePayment(sid,date,method,plan.allocations,false);
+    finishSupplierRecord(sid,date,"Pago registrado automáticamente en "+plan.allocations.length+(plan.allocations.length===1?" documento.":" documentos."));
+  }
+  function finishSupplierRecord(sid,date,message){
+    state.purchaseSupplier=sid;state.purchaseFilter="todos";state.purchaseQuery="";
+    selectPurchasePeriod(date);closeModal();go("compras");renderMain();toast(message);
+  }
+
+  // Los abonos documentales son crédito del proveedor, nunca ingresos de caja.
+  // Se conservan las aplicaciones con sus fechas para respetar los cierres históricos.
+  function creditLinks(d){
+    return !!d&&state.supplierCredits.some(function(c){return c.applications.some(function(ap){return ap.allocations.some(function(a){return a.docId===d.id;});});});
+  }
+  function creditEventsFor(doc,date){
+    var ids=[doc.id].concat(purchaseChildren(doc).map(function(d){return d.id;})),dates=[];
+    state.supplierCredits.forEach(function(c){c.applications.forEach(function(ap){
+      if(ap.date>=date&&ap.allocations.some(function(a){return ids.includes(a.docId);}))dates.push(ap.date);
+    });});return dates;
+  }
+  function purchaseCredited(doc,cutoff){
+    var ids=[doc.id].concat(purchaseChildren(doc).map(function(d){return d.id;}));
+    return sumMoney(state.supplierCredits,function(c){
+      return sumMoney(c.applications.filter(function(ap){return ap.date<=cutoff;}),function(ap){
+        return sumMoney(ap.allocations.filter(function(a){return ids.includes(a.docId);}),function(a){return a.amount;});
+      });
+    });
+  }
+  function purchaseSettled(doc,cutoff){return round2(purchasePaid(doc,cutoff)+purchaseCredited(doc,cutoff));}
+  function creditApplied(c,cutoff){return sumMoney(c.applications.filter(function(ap){return ap.date<=cutoff;}),function(ap){return sumMoney(ap.allocations,function(a){return a.amount;});});}
+  function creditRemaining(c,cutoff){return c.date<=cutoff?round2(c.amount-creditApplied(c,cutoff)):0;}
+  function supplierCreditRemaining(cutoff,sid){
+    return sumMoney(state.supplierCredits.filter(function(c){return !sid||c.supplierId===sid;}),function(c){return creditRemaining(c,cutoff);});
+  }
+  function supplierCreditsInMonth(sid){
+    return sumMoney(state.supplierCredits.filter(function(c){return (!sid||c.supplierId===sid)&&inMonth(c.date,state.year,state.month);}),function(c){return c.amount;});
+  }
+  function creditSummary(cutoff,sid){
+    var issued=supplierCreditsInMonth(sid),remaining=supplierCreditRemaining(cutoff,sid);
+    return '<div class="note-summary credit-summary"><div><span>Abonos del mes</span><strong>'+formatMoney(issued)+'</strong></div><div><span>Compras netas del mes (compras − abonos)</span><strong>'+formatMoney(round2(purchasePeriodTotal(sid)-issued))+'</strong></div><div><span>Saldo de abonos sin aplicar al cierre</span><strong>'+formatMoney(remaining)+'</strong></div><p>Los abonos aplicados reducen la deuda de los documentos, no la tesorería. El saldo sin aplicar se conserva para futuras compras.</p></div>';
+  }
+  function creditTable(cutoff,sid){
+    var list=state.supplierCredits.filter(function(c){return c.date<=cutoff&&(!sid||c.supplierId===sid);}).sort(function(a,b){return b.date.localeCompare(a.date)||b.id.localeCompare(a.id,undefined,{numeric:true});});
+    var body=list.map(function(c){
+      var applied=creditApplied(c,cutoff),remaining=creditRemaining(c,cutoff),actions=purchaseButton("ver-abono","Ver detalle",c.id);
+      if(creditRemaining(c,LAST_DATE)>0)actions+=purchaseButton("aplicar-abono","Aplicar saldo",c.id,true);
+      actions+=purchaseButton("borrar-abono","Corregir / eliminar",c.id);
+      return '<tr><td>'+formatDate(c.date)+'</td><td><strong>'+esc(supplierName(c.supplierId))+'</strong><span class="cell-sub">'+esc(c.number)+'</span>'+(c.notes?'<span class="cell-sub">'+esc(c.notes)+'</span>':"")+'</td><td class="num">'+formatMoney(c.amount)+'</td><td class="num">'+formatMoney(applied)+'</td><td class="num">'+formatMoney(remaining)+'</td><td><div class="row-actions purchase-actions">'+actions+'</div></td></tr>';
+    }).join("")||'<tr><td colspan="6">'+emptyBlock("Sin abonos registrados","Podrás consultar aquí los abonos y los saldos a tu favor.")+'</td></tr>';
+    return '<article class="card report-block"><div class="card-head"><div><h3>Abonos de proveedores</h3><p class="muted">Hasta el cierre de '+esc(periodLabel())+'.</p></div>'+purchaseButton("nuevo-abono","Registrar abono",null,true)+'</div><div class="table-wrap"><table><thead><tr><th>Fecha</th><th>Proveedor / referencia</th><th class="num">Importe</th><th class="num">Aplicado</th><th class="num">Sin aplicar</th><th>Acciones</th></tr></thead><tbody>'+body+'</tbody></table></div></article>';
+  }
+  function openSupplierCredit(sid){
+    if(!state.suppliers.length){go("proveedores");toast("Añade primero un proveedor.");return;}
+    purchaseForm("Registrar abono de proveedor","supplier-credit-form",'<div class="form-grid">'+
+      purchaseField("credit-supplier","Proveedor",purchaseSelect("credit-supplier",state.suppliers,byId(state.suppliers,sid)?sid:(state.view==="compras"?state.purchaseSupplier:""),"Selecciona proveedor"),true)+
+      purchaseField("credit-number","Número / referencia del abono",purchaseInput("credit-number","",'maxlength="80"'))+
+      purchaseField("credit-date","Fecha del abono",purchaseInput("credit-date",todayISO(),'type="date"'))+
+      purchaseField("credit-amount","Importe del abono (€)",purchaseInput("credit-amount","",'inputmode="decimal" placeholder="0,00"'),true)+
+      purchaseField("credit-notes","Motivo / observaciones (opcional)",purchaseInput("credit-notes","",'maxlength="200"'),true)+
+      '<div class="span-2" id="credit-preview" aria-live="polite"></div><p class="span-2 muted">El abono se aplicará a la deuda disponible más antigua. Si sobra importe, se mantendrá como saldo a favor. No se registra ningún ingreso ni pago bancario.</p></div>');
+    refreshSupplierCredit();
+  }
+  function refreshSupplierCredit(){
+    var box=document.getElementById("credit-preview");if(!box)return;
+    var sid=fieldValue("credit-supplier"),date=fieldValue("credit-date"),amount=parseAmount(fieldValue("credit-amount"));
+    if(!sid||!isISODate(date)||date>todayISO()){box.innerHTML='<p class="muted">Selecciona proveedor y fecha válida.</p>';return;}
+    var plan=fifoPlan(sid,date,validMoney(amount,true)?amount:0);
+    box.innerHTML='<div class="total-box"><span class="muted">Deuda disponible sin pagarés: '+formatMoney(plan.available)+'</span><span class="note-preview-line muted">Se descontará de la deuda: '+formatMoney(plan.allocated)+'</span><span class="note-preview-line muted">Saldo a favor sin aplicar</span><strong>'+formatMoney(plan.remainder)+'</strong></div>'+allocationPreview(plan.allocations);
+  }
+  function saveSupplierCredit(event){
+    event.preventDefault();
+    var sid=fieldValue("credit-supplier"),date=fieldValue("credit-date"),number=fieldValue("credit-number").trim(),amount=parseAmount(fieldValue("credit-amount")),notes=fieldValue("credit-notes").trim();
+    if(!byId(state.suppliers,sid)||!number||!isISODate(date)||date>todayISO()||!validMoney(amount,true))return setFormError("Indica proveedor, referencia, fecha real e importe positivo.");
+    if(state.supplierCredits.some(function(c){return c.supplierId===sid&&norm(c.number).trim()===norm(number).trim();}))return setFormError("Ya existe ese número de abono para el proveedor.");
+    var plan=fifoPlan(sid,date,amount),previousSeq=state.seq,previousVersion=state.ledgerVersion;
+    var c={id:nextId("abono"),supplierId:sid,number:number,date:date,amount:amount,notes:notes,applications:plan.allocations.length?[{date:date,allocations:plan.allocations}]:[]};
+    state.supplierCredits.push(c);state.ledgerVersion=4;
+    try{validateBackupData(snapshot());}catch(e){state.supplierCredits.pop();state.seq=previousSeq;state.ledgerVersion=previousVersion;return setFormError("No se guardó el abono: "+e.message);}
+    finishSupplierRecord(sid,date,"Abono registrado. "+(plan.remainder>0?"Saldo sin aplicar: "+formatMoney(plan.remainder)+".":"Deuda actualizada sin movimiento de tesorería."));
+  }
+  function openCreditDetail(id){
+    var c=byId(state.supplierCredits,id);if(!c)return;
+    var apps=c.applications.slice().sort(function(a,b){return a.date.localeCompare(b.date);});
+    openShell("Detalle del abono",'<div class="modal-body"><div class="total-box"><span class="muted">'+esc(supplierName(c.supplierId))+' · '+esc(c.number)+' · '+formatDate(c.date)+'</span><strong>'+formatMoney(c.amount)+'</strong><span>Aplicado: '+formatMoney(creditApplied(c,LAST_DATE))+' · Sin aplicar: '+formatMoney(creditRemaining(c,LAST_DATE))+'</span></div>'+
+      (apps.length?apps.map(function(ap){return '<h3 class="credit-application-date">Aplicado el '+formatDate(ap.date)+'</h3>'+allocationPreview(ap.allocations);}).join(""):'<p class="muted">Todavía no hay aplicaciones.</p>')+
+      (c.notes?'<p>'+esc(c.notes)+'</p>':"")+'</div><footer><button type="button" class="btn btn-ghost" data-action="cerrar-modal">Cerrar</button></footer>');
+  }
+  function openApplyCredit(id){
+    var c=byId(state.supplierCredits,id);if(!c||creditRemaining(c,LAST_DATE)<=0)return;
+    state.creditEditing=id;
+    purchaseForm("Aplicar saldo del abono","apply-credit-form",'<div class="form-grid"><div class="span-2 total-box"><span class="muted">'+esc(supplierName(c.supplierId))+' · '+esc(c.number)+' · Saldo disponible</span><strong>'+formatMoney(creditRemaining(c,LAST_DATE))+'</strong></div>'+
+      purchaseField("apply-credit-date","Fecha de aplicación a la deuda",purchaseInput("apply-credit-date",todayISO(),'type="date"'),true)+
+      '<div id="apply-credit-preview" class="span-2" aria-live="polite"></div><p class="span-2 muted">El saldo disponible se aplicará automáticamente de la deuda más antigua a la más reciente. Si queda saldo a favor, se conserva.</p></div>');
+    refreshApplyCredit();
+  }
+  function refreshApplyCredit(){
+    var box=document.getElementById("apply-credit-preview"),c=byId(state.supplierCredits,state.creditEditing),date=fieldValue("apply-credit-date");
+    if(!box||!c)return;
+    if(!isISODate(date)||date<c.date||date>todayISO()){box.innerHTML='<p class="form-error">La fecha no puede ser anterior al abono ni futura.</p>';return;}
+    var plan=fifoPlan(c.supplierId,date,creditRemaining(c,LAST_DATE));
+    box.innerHTML='<div class="total-box"><span class="muted">Se aplicará a la deuda</span><strong>'+formatMoney(plan.allocated)+'</strong><span class="muted">Saldo restante: '+formatMoney(plan.remainder)+'</span></div>'+allocationPreview(plan.allocations);
+  }
+  function saveApplyCredit(event){
+    event.preventDefault();
+    var c=byId(state.supplierCredits,state.creditEditing),date=fieldValue("apply-credit-date");
+    if(!c||!isISODate(date)||date<c.date||date>todayISO()||creditRemaining(c,LAST_DATE)<=0)return setFormError("Selecciona una fecha válida y un abono con saldo pendiente.");
+    var plan=fifoPlan(c.supplierId,date,creditRemaining(c,LAST_DATE));
+    if(!plan.allocations.length)return setFormError("No hay deuda disponible sin comprometer en esa fecha.");
+    c.applications.push({date:date,allocations:plan.allocations});
+    try{validateBackupData(snapshot());}catch(e){c.applications.pop();return setFormError("No se aplicó el abono: "+e.message);}
+    finishSupplierRecord(c.supplierId,date,"Saldo aplicado: "+formatMoney(plan.allocated)+".");
+  }
+  function supplierCreditAction(action,id){
+    if(action==="pago-automatico"){openAutoPayment(id);return true;}
+    if(action==="nuevo-abono"){openSupplierCredit(id);return true;}
+    if(action==="ver-abono"){openCreditDetail(id);return true;}
+    if(action==="aplicar-abono"){openApplyCredit(id);return true;}
+    if(action==="borrar-abono"){
+      var c=byId(state.supplierCredits,id);if(c)askDelete("abono",id,"Se eliminará el abono "+c.number+" de "+formatMoney(c.amount)+" y todas sus aplicaciones. Se recuperará la deuda descontada. Solo sirve para corregir un registro erróneo; no mueve dinero.");
+      return true;
+    }
+    return false;
+  }
+
   function purchaseCutoff() { return endOfMonth(state.year, state.month); }
   function sumMoney(list, fn) { return round2(list.reduce(function (s, x) { return s + fn(x); }, 0)); }
   // Una deuda de apertura no crea una compra ni un movimiento de dinero.
@@ -1084,7 +1256,7 @@
     });
   }
   function openingDebtLocked(d){
-    return !!(d&&(noteLinks(d)||d.invoiceId||purchaseChildren(d).length||state.purchasePayments.some(function(p){return p.allocations.some(function(a){return a.docId===d.id;});})));
+    return !!(d&&(creditLinks(d)||noteLinks(d)||d.invoiceId||purchaseChildren(d).length||state.purchasePayments.some(function(p){return p.allocations.some(function(a){return a.docId===d.id;});})));
   }
   function openOpeningDebt(id){
     var d=byId(state.purchases,id),locked=openingDebtLocked(d);
@@ -1116,8 +1288,8 @@
     document.getElementById("opening-debt-amount-label").textContent=saldo?"Importe pendiente (€)":"Total original del documento (€)";
     var total=parseAmount(fieldValue("opening-debt-amount")),paid=saldo?0:(parseAmount(fieldValue("opening-debt-paid"))||0);
     var old=byId(state.purchases,state.openingDebtEditing);
-    var after=old?Math.max(0,round2(purchasePaid(old,"9999-12-31")-priorPurchasePaid(old,"9999-12-31"))):0;
-    box.innerHTML='<span class="muted">Deuda pendiente a la apertura</span><strong>'+formatMoney(Math.max(0,round2((total||0)-paid)))+'</strong>'+(after?'<span class="muted">Pagos registrados después de la apertura: '+formatMoney(after)+' · Pendiente actual: '+formatMoney(Math.max(0,round2((total||0)-paid-after)))+'</span>':'<span class="muted">Sin movimiento de tesorería al guardar</span>');
+    var after=old?Math.max(0,round2(purchasePaid(old,LAST_DATE)-priorPurchasePaid(old,LAST_DATE))):0,credited=old?purchaseCredited(old,LAST_DATE):0;
+    box.innerHTML='<span class="muted">Deuda pendiente a la apertura</span><strong>'+formatMoney(Math.max(0,round2((total||0)-paid)))+'</strong>'+((after||credited)?'<span class="muted">Pagos registrados después de la apertura: '+formatMoney(after)+' · Abonos aplicados: '+formatMoney(credited)+' · Pendiente actual: '+formatMoney(Math.max(0,round2((total||0)-paid-after-credited)))+'</span>':'<span class="muted">Sin movimiento de tesorería al guardar</span>');
   }
   function saveOpeningDebt(event){
     event.preventDefault();
@@ -1151,7 +1323,7 @@
       return sumMoney(p.allocations.filter(function (a) { return ids.indexOf(a.docId) !== -1; }), function (a) { return a.amount; });
     }));
   }
-  function purchaseBalance(doc, cutoff) { return round2(doc.amount - purchasePaid(doc, cutoff)); }
+  function purchaseBalance(doc, cutoff) { return round2(doc.amount - purchaseSettled(doc, cutoff)); }
   function purchaseDebt(cutoff, supplierId) {
     return sumMoney(state.purchases.filter(function (d) { return activePurchase(d, cutoff) && (!supplierId || d.supplierId === supplierId); }), function (d) { return Math.max(0, purchaseBalance(d, cutoff)); });
   }
@@ -1166,11 +1338,11 @@
   function purchaseBadge(doc, cutoff) {
     var balance = purchaseBalance(doc, cutoff);
     if (!activePurchase(doc, cutoff)) return {label:"Agrupado", cls:"badge-neutral"};
-    if (balance <= 0) return {label:"Pagado", cls:"badge-ok"};
+    if (balance <= 0) return {label:purchaseCredited(doc,cutoff)>0?"Saldado · abono":"Pagado", cls:"badge-ok"};
     if (noteCommitted(doc,cutoff)>=balance) return {label:"Con pagarés",cls:"badge-neutral"};
     if (doc.due && doc.due < cutoff) return {label:"Vencido", cls:"badge-danger"};
-    if (!doc.due) return {label:purchasePaid(doc, cutoff) ? "Parcial · sin fecha" : "Sin vencimiento", cls:"badge-neutral"};
-    return {label:purchasePaid(doc, cutoff) ? "Parcial" : "Pendiente", cls:"badge-warn"};
+    if (!doc.due) return {label:purchaseSettled(doc, cutoff) ? "Parcial · sin fecha" : "Sin vencimiento", cls:"badge-neutral"};
+    return {label:purchaseSettled(doc, cutoff) ? "Parcial" : "Pendiente", cls:"badge-warn"};
   }
   function purchaseLabel(doc) { return doc.kind==="saldo"?"Saldo inicial · "+formatDate(doc.openingDate):(doc.kind === "albaran" ? "Albarán " : "Factura ") + doc.number; }
   function purchaseDueRows(cutoff) {
@@ -1214,15 +1386,15 @@
       var extra=purchaseExtra(d,cutoff);
       var actions=purchaseButton("editar-compra","Ver / editar",d.id);
       if(activePurchase(d,actual) && availableFor(d,actual)>0) actions+=purchaseButton("pagar-compra","Pagar",d.id,true);
-      if(!noteLinks(d) && !d.invoiceId && !children.length && !state.purchasePayments.some(function(p){return p.allocations.some(function(a){return a.docId===d.id;});})) actions+=purchaseButton("borrar-compra","Eliminar",d.id);
-      return '<tr><td>'+esc(formatDate(d.date))+'</td><td><strong>'+esc(supplierName(d.supplierId))+'</strong><span class="cell-sub">'+esc(purchaseLabel(d))+'</span>'+(d.openingDate?'<span class="cell-sub">Deuda de apertura · '+formatDate(d.openingDate)+'</span>':"")+(invoice?'<span class="cell-sub">Incluido en '+esc(purchaseLabel(invoice))+'</span>':children.length?'<span class="cell-sub">'+children.length+' albaranes vinculados</span>':"")+'</td><td>'+esc(d.due?formatDate(d.due):"Sin fecha")+'</td><td class="num">'+formatMoney(d.amount)+(extra?'<span class="cell-sub">Adicional: '+formatMoney(extra)+'</span>':"")+'</td><td class="num">'+formatMoney(purchasePaid(d,cutoff))+(priorPurchasePaid(d,cutoff)?'<span class="cell-sub">Anterior: '+formatMoney(priorPurchasePaid(d,cutoff))+'</span>':"")+'</td><td class="num">'+(activePurchase(d,cutoff)?formatMoney(Math.max(0,purchaseBalance(d,cutoff)))+(noteCommitted(d,cutoff)?'<span class="cell-sub">En pagarés: '+formatMoney(noteCommitted(d,cutoff))+'</span>':""):"—")+'</td><td><span class="badge '+badge.cls+'">'+badge.label+'</span></td><td><div class="row-actions purchase-actions">'+actions+'</div></td></tr>';
+      if(!creditLinks(d) && !noteLinks(d) && !d.invoiceId && !children.length && !state.purchasePayments.some(function(p){return p.allocations.some(function(a){return a.docId===d.id;});})) actions+=purchaseButton("borrar-compra","Eliminar",d.id);
+      return '<tr><td>'+esc(formatDate(d.date))+'</td><td><strong>'+esc(supplierName(d.supplierId))+'</strong><span class="cell-sub">'+esc(purchaseLabel(d))+'</span>'+(d.openingDate?'<span class="cell-sub">Deuda de apertura · '+formatDate(d.openingDate)+'</span>':"")+(invoice?'<span class="cell-sub">Incluido en '+esc(purchaseLabel(invoice))+'</span>':children.length?'<span class="cell-sub">'+children.length+' albaranes vinculados</span>':"")+'</td><td>'+esc(d.due?formatDate(d.due):"Sin fecha")+'</td><td class="num">'+formatMoney(d.amount)+(extra?'<span class="cell-sub">Adicional: '+formatMoney(extra)+'</span>':"")+'</td><td class="num">'+formatMoney(purchasePaid(d,cutoff))+(purchaseCredited(d,cutoff)?'<span class="cell-sub">Abonos: '+formatMoney(purchaseCredited(d,cutoff))+'</span>':"")+(priorPurchasePaid(d,cutoff)?'<span class="cell-sub">Anterior: '+formatMoney(priorPurchasePaid(d,cutoff))+'</span>':"")+'</td><td class="num">'+(activePurchase(d,cutoff)?formatMoney(Math.max(0,purchaseBalance(d,cutoff)))+(noteCommitted(d,cutoff)?'<span class="cell-sub">En pagarés: '+formatMoney(noteCommitted(d,cutoff))+'</span>':""):"—")+'</td><td><span class="badge '+badge.cls+'">'+badge.label+'</span></td><td><div class="row-actions purchase-actions">'+actions+'</div></td></tr>';
     }).join("")||'<tr><td colspan="8">'+emptyBlock("No hay documentos","Cambia el filtro o registra una compra.")+'</td></tr>';
     var paid=totals(movementsFor(state.year,state.month,"general").filter(function(m){return isProveedor(m)&&(!supplier||m.supplierId===supplier);})).pagos;
     var payments=state.purchasePayments.filter(function(p){return p.date<=cutoff && (!supplier||p.supplierId===supplier);}).sort(function(a,b){return b.date.localeCompare(a.date);});
     var history=payments.map(function(p){return '<tr><td>'+formatDate(p.date)+'</td><td>'+esc(supplierName(p.supplierId))+'</td><td>'+esc(p.extra?"Pago adicional · no reduce deuda":(state.promissoryNotes.find(function(n){return n.paymentId===p.id;})?"Cargo de pagaré "+state.promissoryNotes.find(function(n){return n.paymentId===p.id;}).number+" · ":"")+p.allocations.map(function(a){var d=byId(state.purchases,a.docId);return purchaseLabel(d)+": "+formatMoney(a.amount);}).join(" · "))+'</td><td>'+esc(methodName(p.methodId))+'</td><td class="num">'+formatMoney(p.amount)+'</td><td>'+purchaseButton("borrar-pago-compra","Anular registro",p.id)+'</td></tr>';}).join("")||'<tr><td colspan="6">'+emptyBlock("Sin pagos vinculados","Los pagos de documentos aparecerán aquí.")+'</td></tr>';
-    return '<section><div class="page-head"><div><h2>Compras y facturas</h2><p>Documentos y deuda acumulada hasta el '+formatDate(cutoff)+'. Los pagos se contabilizan en su fecha real.</p></div><div class="toolbar">'+purchaseButton("nueva-compra","Nueva factura",null,true)+purchaseButton("nuevo-albaran","Nuevo albarán")+purchaseButton("nueva-deuda-inicial","Deuda inicial")+purchaseButton("agrupar-albaranes","Agrupar albaranes")+purchaseButton("nueva-liquidacion","Liquidar / pagarés")+purchaseButton("pago-agrupado","Registrar pago")+'</div></div>'+
-      '<div class="kpi-grid">'+kpi("kpi-in","Compras del mes",purchasePeriodTotal(supplier),"No incluye deudas de apertura; sin duplicar albaranes")+kpi("kpi-out","Pagos a proveedores",paid,"Salidas del mes, incluidos adicionales")+kpi("kpi-debt","Deuda al cierre",purchaseDebt(cutoff,supplier),"Acumulada de todos los meses")+kpi("kpi-net","Pagos adicionales del mes",sumMoney(state.purchasePayments.filter(function(p){return p.extra&&inMonth(p.date,state.year,state.month)&&(!supplier||p.supplierId===supplier);}),function(p){return p.amount;}),"Separados de la factura; revisar justificante")+'</div>'+noteSummary(cutoff,supplier)+
-      '<article class="card"><div class="card-head"><h3>Documentos</h3></div><div class="purchase-filters"><div class="field"><label for="compra-proveedor">Proveedor</label><select id="compra-proveedor"><option value="">Todos</option>'+options(state.suppliers,supplier,function(s){return s.nombre;})+'</select></div><div class="field"><label for="compra-filtro">Estado</label><select id="compra-filtro">'+[["pendientes","Pendientes"],["todos","Todos los documentos"],["pagadas","Pagados"],["albaranes","Albaranes sin agrupar"],["apertura","Deudas de apertura"],["pagare","Con pagarés"],["sinfecha","Sin vencimiento"],["vencidas","Vencidos"]].map(function(x){return '<option value="'+x[0]+'"'+(filter===x[0]?" selected":"")+'>'+x[1]+'</option>';}).join("")+'</select></div><div class="field"><label for="compra-buscar">Buscar</label><input id="compra-buscar" value="'+esc(state.purchaseQuery||"")+'" placeholder="Número o proveedor"></div></div><div class="table-wrap"><table class="purchase-table"><thead><tr><th>Fecha</th><th>Proveedor / documento</th><th>Vencimiento</th><th class="num">Importe</th><th class="num">Pagado</th><th class="num">Pendiente</th><th>Estado al cierre</th><th>Acciones</th></tr></thead><tbody>'+body+'</tbody></table></div></article>'+noteTable(cutoff,supplier,false)+
+    return '<section><div class="page-head"><div><h2>Compras y facturas</h2><p>Documentos y deuda acumulada hasta el '+formatDate(cutoff)+'. Los pagos se contabilizan en su fecha real.</p></div><div class="toolbar">'+purchaseButton("nueva-compra","Nueva factura",null,true)+purchaseButton("nuevo-albaran","Nuevo albarán")+purchaseButton("nueva-deuda-inicial","Deuda inicial")+purchaseButton("agrupar-albaranes","Agrupar albaranes")+purchaseButton("nueva-liquidacion","Liquidar / pagarés")+purchaseButton("pago-automatico","Pago a proveedor",null,true)+purchaseButton("nuevo-abono","Registrar abono")+purchaseButton("pago-agrupado","Pago manual")+'</div></div>'+
+      '<div class="kpi-grid">'+kpi("kpi-in","Compras del mes",purchasePeriodTotal(supplier),"No incluye deudas de apertura; sin duplicar albaranes")+kpi("kpi-out","Pagos a proveedores",paid,"Salidas del mes, incluidos adicionales")+kpi("kpi-debt","Deuda al cierre",purchaseDebt(cutoff,supplier),"Acumulada de todos los meses")+kpi("kpi-net","Pagos adicionales del mes",sumMoney(state.purchasePayments.filter(function(p){return p.extra&&inMonth(p.date,state.year,state.month)&&(!supplier||p.supplierId===supplier);}),function(p){return p.amount;}),"Separados de la factura; revisar justificante")+'</div>'+noteSummary(cutoff,supplier)+creditSummary(cutoff,supplier)+
+      '<article class="card"><div class="card-head"><h3>Documentos</h3></div><div class="purchase-filters"><div class="field"><label for="compra-proveedor">Proveedor</label><select id="compra-proveedor"><option value="">Todos</option>'+options(state.suppliers,supplier,function(s){return s.nombre;})+'</select></div><div class="field"><label for="compra-filtro">Estado</label><select id="compra-filtro">'+[["pendientes","Pendientes"],["todos","Todos los documentos"],["pagadas","Pagados"],["albaranes","Albaranes sin agrupar"],["apertura","Deudas de apertura"],["pagare","Con pagarés"],["sinfecha","Sin vencimiento"],["vencidas","Vencidos"]].map(function(x){return '<option value="'+x[0]+'"'+(filter===x[0]?" selected":"")+'>'+x[1]+'</option>';}).join("")+'</select></div><div class="field"><label for="compra-buscar">Buscar</label><input id="compra-buscar" value="'+esc(state.purchaseQuery||"")+'" placeholder="Número o proveedor"></div></div><div class="table-wrap"><table class="purchase-table"><thead><tr><th>Fecha</th><th>Proveedor / documento</th><th>Vencimiento</th><th class="num">Importe</th><th class="num">Pagado</th><th class="num">Pendiente</th><th>Estado al cierre</th><th>Acciones</th></tr></thead><tbody>'+body+'</tbody></table></div></article>'+creditTable(cutoff,supplier)+noteTable(cutoff,supplier,false)+
       '<article class="card report-block"><div class="card-head"><h3>Histórico de pagos vinculados hasta el cierre</h3></div><div class="table-wrap"><table><thead><tr><th>Fecha</th><th>Proveedor</th><th>Asignación</th><th>Método</th><th class="num">Importe</th><th>Acción</th></tr></thead><tbody>'+history+'</tbody></table></div></article></section>';
   }
   function purchaseField(id,label,html,wide) { return '<div class="field'+(wide?' span-2':'')+'"><label for="'+id+'">'+label+'</label>'+html+'</div>'; }
@@ -1233,7 +1405,7 @@
     var d=id?byId(state.purchases,id):null;
     if(d&&d.openingDate){openOpeningDebt(id);return;}
     state.purchaseEditing=id||null; state.purchaseGrouping=!!group;
-    var linked=!!(d && (noteLinks(d)||d.invoiceId || purchaseChildren(d).length || state.purchasePayments.some(function(p){return p.allocations.some(function(a){return a.docId===d.id;});})));
+    var linked=!!(d && (creditLinks(d)||noteLinks(d)||d.invoiceId || purchaseChildren(d).length || state.purchasePayments.some(function(p){return p.allocations.some(function(a){return a.docId===d.id;});})));
     var supplier=d?d.supplierId:state.purchaseSupplier||"", date=d?d.date:todayISO();
     var readonly=linked?" readonly ":"";
     var body='<div class="form-grid">'+(!d&&!group&&kind==="factura"?'<div class="callout span-2">Si la factura corresponde a albaranes ya registrados, utiliza Agrupar albaranes para no duplicar la compra.</div>':"")+
@@ -1256,18 +1428,20 @@
   function refreshChildren() {
     var box=document.getElementById("doc-children"); if(!box)return;
     var sid=fieldValue("doc-supplier"),date=fieldValue("doc-date");
-    var children=state.purchases.filter(function(d){return d.kind==="albaran"&&!d.invoiceId&&d.supplierId===sid&&purchaseEffectiveDate(d)<=date&&!state.purchasePayments.some(function(p){return !p.extra&&p.date>date&&p.allocations.some(function(a){return a.docId===d.id;});});});
-    box.innerHTML='<div class="purchase-checks"><strong>Albaranes que incluye la factura</strong>'+(!children.length?'<p class="muted">No hay albaranes disponibles para este proveedor y fecha.</p>':children.map(function(d){return '<label class="checkline"><input type="checkbox" data-group-child value="'+esc(d.id)+'"> <span>'+esc(purchaseLabel(d))+' · '+formatDate(d.date)+' · '+formatMoney(d.amount)+'<small> Pagado: '+formatMoney(purchasePaid(d,date))+'</small></span></label>';}).join(""))+'</div>';
+    var children=state.purchases.filter(function(d){return d.kind==="albaran"&&!d.invoiceId&&d.supplierId===sid&&purchaseEffectiveDate(d)<=date&&!creditEventsFor(d,date).some(function(at){return at>date;})&&!state.purchasePayments.some(function(p){return !p.extra&&p.date>date&&p.allocations.some(function(a){return a.docId===d.id;});});});
+    box.innerHTML='<div class="purchase-checks"><strong>Albaranes que incluye la factura</strong>'+(!children.length?'<p class="muted">No hay albaranes disponibles para este proveedor y fecha.</p>':children.map(function(d){return '<label class="checkline"><input type="checkbox" data-group-child value="'+esc(d.id)+'"> <span>'+esc(purchaseLabel(d))+' · '+formatDate(d.date)+' · '+formatMoney(d.amount)+'<small> Pagado: '+formatMoney(purchasePaid(d,date))+(purchaseCredited(d,date)?' · Abonos: '+formatMoney(purchaseCredited(d,date)):"")+'</small></span></label>';}).join(""))+'</div>';
   }
   function refreshPurchasePreview() {
     var box=document.getElementById("doc-preview"); if(!box)return;
     var doc=byId(state.purchases,state.purchaseEditing), amount=parseAmount(fieldValue("doc-amount"))||0, children=selectedChildren();
-    var inherited=doc?purchasePaid(doc,"9999-12-31"):sumMoney(children,function(d){return purchasePaid(d,fieldValue("doc-date"));});
+    var inheritedPaid=doc?purchasePaid(doc,LAST_DATE):sumMoney(children,function(d){return purchasePaid(d,fieldValue("doc-date"));});
+    var inheritedCredits=doc?purchaseCredited(doc,LAST_DATE):sumMoney(children,function(d){return purchaseCredited(d,fieldValue("doc-date"));});
+    var inherited=round2(inheritedPaid+inheritedCredits);
     var status=fieldValue("doc-status"), payment=status==="full"?Math.max(0,round2(amount-inherited)):status==="partial"?(parseAmount(fieldValue("doc-paid"))||0):0;
     var extra=parseAmount(fieldValue("doc-extra"))||0;
     var wrap=document.getElementById("doc-partial-wrap");if(wrap)wrap.hidden=status!=="partial";
     wrap=document.getElementById("doc-method-wrap");if(wrap)wrap.hidden=status==="pending";
-    box.innerHTML='<span class="muted">Pendiente tras guardar</span><strong>'+formatMoney(Math.max(0,round2(amount-inherited-payment)))+'</strong><span class="muted">Pagos de factura: '+formatMoney(inherited+payment)+' · salida adicional: '+formatMoney(doc?purchaseExtra(doc,"9999-12-31"):extra)+'</span>';
+    box.innerHTML='<span class="muted">Pendiente tras guardar</span><strong>'+formatMoney(Math.max(0,round2(amount-inherited-payment)))+'</strong><span class="muted">Pagos de factura: '+formatMoney(inheritedPaid+payment)+' · Abonos: '+formatMoney(inheritedCredits)+' · salida adicional: '+formatMoney(doc?purchaseExtra(doc,"9999-12-31"):extra)+'</span>';
   }
   function addPurchasePayment(supplierId,date,methodId,allocations,extra) {
     var amount=sumMoney(allocations,function(a){return a.amount;});
@@ -1286,11 +1460,11 @@
     if(due&&(!isISODate(due)||due<date))return setFormError("El vencimiento debe ser igual o posterior a la fecha del documento, o quedar vacío.");
     if(state.purchases.some(function(d){return d.id!==(old&&old.id)&&d.supplierId===sid&&d.kind===kind&&norm(d.number)===norm(number);}))return setFormError("Ya existe ese número de documento para este proveedor.");
     var children=state.purchaseGrouping?selectedChildren():[];
-    if(state.purchaseGrouping&&(!children.length||children.some(function(d){return d.invoiceId||d.kind!=="albaran"||d.supplierId!==sid||purchaseEffectiveDate(d)>date;})))return setFormError("Selecciona albaranes válidos del mismo proveedor.");
-    var locked=old&&(noteLinks(old)||old.invoiceId||purchaseChildren(old).length||state.purchasePayments.some(function(p){return p.allocations.some(function(a){return a.docId===old.id;});}));
+    if(state.purchaseGrouping&&(!children.length||children.some(function(d){return d.invoiceId||d.kind!=="albaran"||d.supplierId!==sid||purchaseEffectiveDate(d)>date||creditEventsFor(d,date).some(function(at){return at>date;})||state.purchasePayments.some(function(p){return !p.extra&&p.date>date&&p.allocations.some(function(a){return a.docId===d.id;});});})))return setFormError("Selecciona albaranes válidos del mismo proveedor, sin pagos ni abonos posteriores a la fecha de agrupación.");
+    var locked=old&&(creditLinks(old)||noteLinks(old)||old.invoiceId||purchaseChildren(old).length||state.purchasePayments.some(function(p){return p.allocations.some(function(a){return a.docId===old.id;});}));
     if(locked&&(amount!==old.amount||number!==old.number||date!==old.date||sid!==old.supplierId||kind!==old.kind))return setFormError("Los datos principales de este documento están protegidos.");
-    var inherited=old?purchasePaid(old,"9999-12-31"):sumMoney(children,function(d){return purchasePaid(d,date);});
-    if(amount<inherited)return setFormError("El total no puede quedar por debajo de lo ya pagado.");
+    var inherited=old?purchaseSettled(old,LAST_DATE):sumMoney(children,function(d){return purchaseSettled(d,date);});
+    if(amount<inherited)return setFormError("El total no puede quedar por debajo de lo ya pagado y abonado.");
     var status=fieldValue("doc-status"), rawExtra=fieldValue("doc-extra").trim(), extra=rawExtra?parseAmount(rawExtra):0, methodId=fieldValue("doc-method");
     var payment=old?0:status==="full"?round2(amount-inherited):status==="partial"?parseAmount(fieldValue("doc-paid")):0;
     if(extra===null||payment===null||payment<0||payment>round2(amount-inherited)||(status==="partial"&&payment<=0))return setFormError("Revisa los importes de los pagos. No pueden superar la deuda.");
@@ -1309,7 +1483,7 @@
   function openPurchasePayment(id) {
     var doc=byId(state.purchases,id),sid=doc?doc.supplierId:state.purchaseSupplier||"";
     state.paymentTarget=id||"";
-    purchaseForm(doc?"Registrar pago · "+purchaseLabel(doc):"Registrar pago agrupado","purchase-payment-form",
+    purchaseForm(doc?"Registrar pago · "+purchaseLabel(doc):"Registrar pago manual","purchase-payment-form",
       '<div class="form-grid">'+purchaseField("pay-supplier","Proveedor",purchaseSelect("pay-supplier",state.suppliers,sid,"Selecciona proveedor"))+
       purchaseField("pay-date","Fecha del pago",purchaseInput("pay-date",todayISO(),'type="date"'))+
       purchaseField("pay-method","Método de pago",purchaseSelect("pay-method",state.methods,"p-transferencia","Selecciona"),true)+
@@ -1353,7 +1527,7 @@
     else if(action==="pago-agrupado")openPurchasePayment();
     else if(action==="compras-proveedor"){state.purchaseSupplier=id;state.purchaseFilter="todos";state.purchaseQuery="";go("compras");}
     else if(action==="borrar-compra"&&d){
-      if(noteLinks(d)||d.invoiceId||purchaseChildren(d).length||state.purchasePayments.some(function(p){return p.allocations.some(function(a){return a.docId===id;});}))return true;
+      if(creditLinks(d)||noteLinks(d)||d.invoiceId||purchaseChildren(d).length||state.purchasePayments.some(function(p){return p.allocations.some(function(a){return a.docId===id;});}))return true;
       askDelete("compra",id,"Se eliminará "+purchaseLabel(d)+". No tiene pagos ni vínculos.");
     } else if(action==="borrar-pago-compra"&&byId(state.purchasePayments,id)){
       var note=state.promissoryNotes.find(function(n){return n.paymentId===id;});
@@ -1419,7 +1593,7 @@
   }
 
   function closeModal() {
-    restoreDraft=null;state.openingDebtEditing=null;state.noteEditing=null;
+    restoreDraft=null;state.openingDebtEditing=null;state.noteEditing=null;state.creditEditing=null;
     document.getElementById("modal-root").innerHTML = "";
     document.body.classList.remove("modal-open");
     state.editingId = null;
@@ -1633,6 +1807,9 @@
     if (pending.kind === "compra") {
       state.purchases=state.purchases.filter(function(d){return d.id!==pending.id;});
       toast("Documento eliminado.");
+    } else if(pending.kind==="abono"){
+      state.supplierCredits=state.supplierCredits.filter(function(c){return c.id!==pending.id;});
+      toast("Abono eliminado. Deuda recalculada sin movimiento de tesorería.");
     } else if(pending.kind==="pago-compra"){
       var p=byId(state.purchasePayments,pending.id);
       if(p){var n=state.promissoryNotes.find(function(n){return n.paymentId===p.id;});if(n)n.paymentId="";state.movements=state.movements.filter(function(m){return m.id!==p.movementId;});state.purchasePayments=state.purchasePayments.filter(function(x){return x.id!==p.id;});}
@@ -1863,7 +2040,7 @@
       return '<option value="' + (index + 1) + '">' + name + "</option>";
     }).join("");
     var y=new Date().getFullYear();
-    var years = [2025, 2026, 2027, y, y+1, y+2, state.year].concat(state.purchases.map(function(d){return Number(purchaseEffectiveDate(d).slice(0,4));}), state.movements.map(function(m){return Number(m.fecha.slice(0,4));}),state.promissoryNotes.flatMap(function(n){return [Number(n.date.slice(0,4)),Number(n.due.slice(0,4))];}));
+    var years = [2025, 2026, 2027, y, y+1, y+2, state.year].concat(state.purchases.map(function(d){return Number(purchaseEffectiveDate(d).slice(0,4));}), state.movements.map(function(m){return Number(m.fecha.slice(0,4));}),state.promissoryNotes.flatMap(function(n){return [Number(n.date.slice(0,4)),Number(n.due.slice(0,4))];}),state.supplierCredits.flatMap(function(c){return [Number(c.date.slice(0,4))].concat(c.applications.map(function(ap){return Number(ap.date.slice(0,4));}));}));
     var unique = [];
     years.forEach(function (year) { if (unique.indexOf(year) === -1) unique.push(year); });
     unique.sort(function (a, b) { return a - b; });
@@ -1896,7 +2073,7 @@
     if(action==="restaurar-copia"){openRestore();return;}
     if(action==="descargar-preventiva"){preventiveDownload();return;}
     if(action==="saldo-inicial"){openOpening();return;}
-    if(noteAction(action,id)||purchaseAction(action,id))return;
+    if(supplierCreditAction(action,id)||noteAction(action,id)||purchaseAction(action,id))return;
     if (action === "scope") {
       state.scope = el.dataset.scope;
       renderMain();
@@ -1933,8 +2110,8 @@
     } else if (action === "editar-proveedor") {
       openSupplierModal(id);
     } else if (action === "eliminar-proveedor") {
-      var used = state.movements.some(function (m) { return m.supplierId === id; }) || state.dues.some(function (d) { return d.supplierId === id; }) || state.purchases.some(function(d){return d.supplierId===id;});
-      if (used) usageBlocked("No se puede eliminar: tiene movimientos, compras o vencimientos.");
+      var used = state.movements.some(function (m) { return m.supplierId === id; }) || state.dues.some(function (d) { return d.supplierId === id; }) || state.purchases.some(function(d){return d.supplierId===id;}) || state.supplierCredits.some(function(c){return c.supplierId===id;});
+      if (used) usageBlocked("No se puede eliminar: tiene movimientos, compras, abonos o vencimientos.");
       else askDelete("proveedor", id, "Se eliminará el proveedor " + supplierName(id) + ".");
     } else if (action === "nuevo-vencimiento") {
       openDueModal(null);
@@ -1983,6 +2160,9 @@
   function onChange(event) {
     if(!cloud.active||cloud.busy||cloud.pending||cloud.phase==="offline"||cloud.phase==="error"||cloud.phase==="conflict")return;
     var id = event.target.id;
+    if(["auto-supplier","auto-date","auto-amount"].includes(id)){refreshAutoPayment();return;}
+    if(["credit-supplier","credit-date","credit-amount"].includes(id)){refreshSupplierCredit();return;}
+    if(id==="apply-credit-date"){refreshApplyCredit();return;}
     if(["liq-supplier","liq-date","liq-from","liq-to"].includes(id)){refreshLiquidationDocs();return;}
     if(event.target.hasAttribute("data-note-doc")||event.target.hasAttribute("data-note-value")){refreshLiquidationPreview();return;}
     if(id==="restore-file"){loadRestoreFile(event.target);return;}
@@ -2025,6 +2205,8 @@
 
   function onInput(event) {
     if(!cloud.active||cloud.busy||cloud.pending||cloud.phase==="offline"||cloud.phase==="error"||cloud.phase==="conflict")return;
+    if(event.target.id==="auto-amount"){refreshAutoPayment();return;}
+    if(event.target.id==="credit-amount"){refreshSupplierCredit();return;}
     if(event.target.hasAttribute("data-note-value")){refreshLiquidationPreview();return;}
     if(["opening-debt-amount","opening-debt-paid"].indexOf(event.target.id)!==-1){refreshOpeningDebt();}
     else if(["doc-amount","doc-paid","doc-extra"].indexOf(event.target.id)!==-1){refreshPurchasePreview();}
@@ -2046,6 +2228,9 @@
   function onSubmit(event) {
     if(event.target.id==="auth-form")return;
     if(!cloud.active||cloud.busy||cloud.pending||cloud.phase==="offline"||cloud.phase==="error"||cloud.phase==="conflict"){event.preventDefault();return;}
+    if(event.target.id==="auto-payment-form"){saveAutoPayment(event);return;}
+    if(event.target.id==="supplier-credit-form"){saveSupplierCredit(event);return;}
+    if(event.target.id==="apply-credit-form"){saveApplyCredit(event);return;}
     if(event.target.id==="liquidation-form"){saveLiquidation(event);return;}
     if(event.target.id==="note-charge-form"){saveNoteCharge(event);return;}
     if(event.target.id==="note-cancel-form"){saveNoteCancel(event);return;}
@@ -2074,11 +2259,13 @@
     var data={schemaVersion:state.ledgerVersion,seq:state.seq,openingBalance:state.openingBalance};
     ledgerKeys.forEach(function(k){data[k]=state[k];});
     if(state.ledgerVersion>=3)data.promissoryNotes=state.promissoryNotes;
+    if(state.ledgerVersion>=4)data.supplierCredits=state.supplierCredits;
     return JSON.parse(JSON.stringify(data));
   }
   function validateLedger(data) {
-    if (!data || ![1,2,3].includes(data.schemaVersion) || !Number.isSafeInteger(data.seq) || data.seq<1000 || ledgerKeys.some(function(k){return !Array.isArray(data[k]);})) throw new Error("Estructura de datos incompatible. Actualiza la aplicación. No se ha sobrescrito la contabilidad.");
-    if(data.schemaVersion===3?!Array.isArray(data.promissoryNotes):data.promissoryNotes!==undefined)throw new Error("Estructura de pagarés incompatible.");
+    if (!data || ![1,2,3,4].includes(data.schemaVersion) || !Number.isSafeInteger(data.seq) || data.seq<1000 || ledgerKeys.some(function(k){return !Array.isArray(data[k]);})) throw new Error("Estructura de datos incompatible. Actualiza la aplicación. No se ha sobrescrito la contabilidad.");
+    if(data.schemaVersion>=3?!Array.isArray(data.promissoryNotes):data.promissoryNotes!==undefined)throw new Error("Estructura de pagarés incompatible.");
+    if(data.schemaVersion>=4?!Array.isArray(data.supplierCredits):data.supplierCredits!==undefined)throw new Error("Estructura de abonos incompatible.");
     if (!data.openingBalance || typeof data.openingBalance.fecha!=="string" || !Number.isFinite(data.openingBalance.efectivo) || !Number.isFinite(data.openingBalance.banco)) throw new Error("Saldo inicial incompatible.");
     return data;
   }
@@ -2086,7 +2273,7 @@
     validateLedger(data);
     var copy=JSON.parse(JSON.stringify(data));
     ledgerKeys.forEach(function(k){state[k]=copy[k];});
-    state.promissoryNotes=copy.promissoryNotes||[];
+    state.promissoryNotes=copy.promissoryNotes||[];state.supplierCredits=copy.supplierCredits||[];
     state.ledgerVersion=copy.schemaVersion;state.seq=copy.seq;state.openingBalance=copy.openingBalance;
     if(state.purchaseSupplier&&!byId(state.suppliers,state.purchaseSupplier))state.purchaseSupplier="";
     sanitizeFilters();
@@ -2136,7 +2323,7 @@
   function acceptRemote(row) {
     if(!row||!Number.isSafeInteger(Number(row.revision))||Number(row.revision)<1)throw new Error("Respuesta de base de datos inválida.");
     validateLedger(row.datos);
-    if(row.datos.schemaVersion===3)validateBackupData(row.datos);
+    if(row.datos.schemaVersion>=3)validateBackupData(row.datos);
     cloud.revision=Number(row.revision);cloud.baseline=JSON.parse(JSON.stringify(row.datos));
     applyLedger(row.datos);
   }
@@ -2174,7 +2361,7 @@
     cloud.active=false;cloud.busy=false;cloud.reading=false;cloud.pending=null;cloud.baseline=null;cloud.revision=null;cloud.user=null;
     closeModal();
     cloudElement("contenido").innerHTML="";
-    ledgerKeys.forEach(function(k){state[k]=[];});state.promissoryNotes=[];
+    ledgerKeys.forEach(function(k){state[k]=[];});state.promissoryNotes=[];state.supplierCredits=[];
     state.openingBalance={fecha:"",efectivo:0,banco:0};state.seq=1000;state.ledgerVersion=1;
     state.purchaseSupplier="";state.filters=defaultFilters();state.supplierQuery="";state.purchaseQuery="";
   }
@@ -2306,7 +2493,7 @@
   function validMoney(x,positive) {return typeof x==="number"&&Number.isFinite(x)&&Math.abs(x)<=Number.MAX_SAFE_INTEGER/100&&(positive?x>0:x>=0)&&Math.abs(x*100-Math.round(x*100))<0.0001;}
   function validateBackupData(data) {
     validateLedger(data);
-    requireBackup(Object.keys(data).every(function(k){return ledgerKeys.includes(k)||["seq","schemaVersion","openingBalance","promissoryNotes"].includes(k);}),"La copia contiene campos de una versión no compatible.");
+    requireBackup(Object.keys(data).every(function(k){return ledgerKeys.includes(k)||["seq","schemaVersion","openingBalance","promissoryNotes","supplierCredits"].includes(k);}),"La copia contiene campos de una versión no compatible.");
     var required=Object.create(null), maxId=1000;
     ledgerKeys.forEach(function(k){
       var ids=new Map();
@@ -2366,10 +2553,36 @@
       });
       requireBackup(total===p.amount,"Las asignaciones de un pago no suman su importe.");
     });
+    // Los abonos se validan por separado y se suman a lo liquidado de cada documento.
+    // Una aplicación no puede superar el importe del abono ni la deuda de un documento.
+    var creditEvents=[];
+    if(data.schemaVersion>=4){
+      var creditIds=new Set(),creditRefs=new Map();
+      data.supplierCredits.forEach(function(c){
+        requireBackup(objectRecord(c)&&typeof c.id==="string"&&/^abono-\d+$/.test(c.id)&&!creditIds.has(c.id)&&Number(c.id.split("-")[1])<=data.seq,"Identificador de abono inválido o duplicado.");
+        creditIds.add(c.id);
+        requireBackup(su.has(c.supplierId)&&validString(c.number,true)&&isISODate(c.date)&&validMoney(c.amount,true)&&validString(c.notes,false)&&Array.isArray(c.applications),"Abono de proveedor inválido.");
+        var refs=creditRefs.get(c.supplierId)||new Set(),ref=norm(c.number).trim();
+        requireBackup(!refs.has(ref),"Referencia de abono duplicada.");refs.add(ref);creditRefs.set(c.supplierId,refs);
+        var total=0;
+        c.applications.forEach(function(ap){
+          requireBackup(objectRecord(ap)&&isISODate(ap.date)&&ap.date>=c.date&&Array.isArray(ap.allocations)&&ap.allocations.length,"Fecha o aplicación de abono inválida.");
+          var seen=new Set();
+          ap.allocations.forEach(function(a){
+            var d=objectRecord(a)&&docs.get(a.docId);
+            requireBackup(d&&!seen.has(d.id)&&d.supplierId===c.supplierId&&purchaseEffectiveDate(d)<=ap.date&&(!d.invoiceId||purchaseEffectiveDate(docs.get(d.invoiceId))>=ap.date)&&validMoney(a.amount,true),"Asignación de abono inválida.");
+            seen.add(d.id);total=round2(total+a.amount);
+            paid.set(d.id,round2((paid.get(d.id)||0)+a.amount));
+            creditEvents.push({docId:d.id,date:ap.date,amount:a.amount});
+          });
+        });
+        requireBackup(total<=c.amount,"Las aplicaciones superan el importe del abono.");
+      });
+    }
     var grouped=new Map();
     docs.forEach(function(d){if(d.invoiceId)grouped.set(d.invoiceId,round2((grouped.get(d.invoiceId)||0)+(paid.get(d.id)||0)));});
-    docs.forEach(function(d){requireBackup(round2((paid.get(d.id)||0)+(grouped.get(d.id)||0))<=d.amount,"Un documento tiene pagos superiores a su importe.");});
-    if(data.schemaVersion===3){
+    docs.forEach(function(d){requireBackup(round2((paid.get(d.id)||0)+(grouped.get(d.id)||0))<=d.amount,"Un documento tiene pagos y abonos superiores a su importe.");});
+    if(data.schemaVersion>=3){
       var notes=data.promissoryNotes, noteIds=new Set(), noteRefs=new Map(), liqs=new Map(), linkedPays=new Set(), affected=new Map();
       function event(docId,date,delta){
         if(!affected.has(docId))affected.set(docId,new Map());
@@ -2398,6 +2611,7 @@
         });
         requireBackup(total===n.amount,"Las asignaciones del pagaré no suman su importe.");
       });
+      creditEvents.forEach(function(e){var d=docs.get(e.docId),parent=d.invoiceId||d.id;if(affected.has(parent))event(parent,e.date,e.amount);});
       // Comprueba la cobertura en cada fecha histórica, incluidas reservas ya canceladas o cobradas.
       docs.forEach(function(d){
         var parent=d.invoiceId||d.id;
@@ -2408,7 +2622,7 @@
       });
       affected.forEach(function(events,id){
         var used=0,doc=docs.get(id);
-        Array.from(events.keys()).sort().forEach(function(date){used=round2(used+events.get(date));requireBackup(used<=doc.amount,"Los pagos y pagarés superan la deuda de una factura en una fecha histórica.");});
+        Array.from(events.keys()).sort().forEach(function(date){used=round2(used+events.get(date));requireBackup(used<=doc.amount,"Los pagos, abonos y pagarés superan la deuda de una factura en una fecha histórica.");});
       });
     }
     return data;
@@ -2434,7 +2648,7 @@
     openShell("Restaurar copia de seguridad",'<form id="restore-form"><div class="modal-body"><p class="restore-warning"><strong>La restauración reemplaza toda la contabilidad actual.</strong> No añade ni fusiona movimientos. Los cambios se guardarán en Supabase y llegarán a tus otros dispositivos.</p><div class="field"><label for="restore-file">Archivo de copia JSON (máximo 16 MB)</label><input id="restore-file" type="file" accept=".json,application/json"></div><p id="restore-status" class="muted" role="status" aria-live="polite">Selecciona una copia creada por El Timón Contabilidad.</p><div id="restore-preview" hidden></div><div id="restore-protection" hidden><button type="button" class="btn btn-ghost" id="restore-prevent" data-action="descargar-preventiva">Descargar copia preventiva de los datos actuales</button><label class="checkline restore-ack"><input type="checkbox" id="restore-ack" disabled> He guardado la copia preventiva y acepto reemplazar toda la contabilidad.</label></div><p id="form-error" class="form-error" role="alert"></p></div><footer><button type="button" class="btn btn-ghost" data-action="cerrar-modal">Cancelar</button><button type="submit" class="btn btn-danger" id="restore-submit" disabled>Restaurar en Supabase</button></footer></form>');
   }
   function countComparison(current,other){
-    var keys=[["types","Tipos"],["concepts","Conceptos"],["methods","Métodos"],["suppliers","Proveedores"],["movements","Movimientos"],["purchases","Facturas y albaranes"],["purchasePayments","Pagos de compras"],["dues","Recordatorios"],["promissoryNotes","Pagarés"]];
+    var keys=[["types","Tipos"],["concepts","Conceptos"],["methods","Métodos"],["suppliers","Proveedores"],["movements","Movimientos"],["purchases","Facturas y albaranes"],["purchasePayments","Pagos de compras"],["dues","Recordatorios"],["promissoryNotes","Pagarés"],["supplierCredits","Abonos de proveedores"]];
     return '<div class="table-wrap restore-compare"><table class="compact"><thead><tr><th>Contenido</th><th class="num">Actual</th><th class="num">Copia</th></tr></thead><tbody>'+keys.map(function(k){return '<tr><td>'+k[1]+'</td><td class="num">'+(current[k[0]]||[]).length+'</td><td class="num">'+(other[k[0]]||[]).length+'</td></tr>';}).join("")+'</tbody></table></div>';
   }
   async function loadRestoreFile(input){

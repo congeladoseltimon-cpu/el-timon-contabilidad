@@ -1172,3 +1172,11 @@ tbody tr:hover td {
 .note-preview-line{display:block}
 .note-entry .purchase-checks{max-height:300px}
 .note-line-head strong{font-size:14px}
+
+/* Pago automático y abonos */
+.credit-summary{grid-template-columns:repeat(3,minmax(0,1fr));margin-top:16px}
+.auto-allocation{margin-top:12px}
+.auto-allocation .payment-line{grid-template-columns:minmax(0,1fr) auto}
+.auto-allocation .payment-line>strong{margin:0;white-space:nowrap;font-size:14px}
+.credit-application-date{margin:16px 0 2px;font-size:14px}
+@media(max-width:700px){.credit-summary{grid-template-columns:1fr}}
